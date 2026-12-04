@@ -354,6 +354,11 @@ footer .fine{color:#8fa3c8;font-size:.82rem;margin-top:14px}
 .hist-item{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px}
 .hist-item .hi-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
 .hist-item .hi-name{font-weight:800;font-size:1.05rem}
+.hist-item .hi-name-btn{background:none;border:none;padding:0;cursor:pointer;font-weight:800;font-size:1.05rem;color:var(--ink);text-align:left}
+.hist-item .hi-name-btn:hover{text-decoration:underline}
+.hist-item .hi-detalle{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+.hist-item .hi-detalle h4{margin:12px 0 4px;font-size:1rem}
+.hist-item .hi-detalle h4:first-child{margin-top:0}
 .hist-item .hi-meta{color:var(--muted);font-size:.92rem;margin-top:5px}
 .pago-row{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line);font-size:.94rem}
 .pago-row:last-child{border-bottom:none}
@@ -457,6 +462,7 @@ body.owner-mode .owner-banner{display:flex !important}
 <div class="owner-banner" role="status">
   <div class="wrap">
     <span><strong>Modo dueño activado.</strong> Estás viendo tus herramientas privadas: aprobación, historial de pagos, revisión de comprobantes, cambio de QR y cambio de WhatsApp. Tus clientes no ven esto.</span>
+    <a class="btn btn-gold" href="#historial">Ver historial de clientes</a>
     <button type="button" class="owner-exit" id="btnOwnerExitTop">Ver como cliente</button>
   </div>
 </div>
@@ -987,7 +993,7 @@ body.owner-mode .owner-banner{display:flex !important}
 
     <div class="form-card" style="margin-top:18px">
       <h3 style="font-size:1.35rem;margin-bottom:6px">Puntaje por cliente</h3>
-      <p style="color:var(--muted);margin:0">Así viene pagando cada cliente, según los pagos que registraste.</p>
+      <p style="color:var(--muted);margin:0">Así viene pagando cada cliente, según los pagos que registraste. Tocá el nombre de un cliente para ver todo su crédito y sus pagos, cuota por cuota.</p>
       <div class="hist-list" id="histClientes"></div>
       <h3 style="font-size:1.35rem;margin:26px 0 6px">Pagos registrados</h3>
       <div id="histPagos"></div>
@@ -3926,6 +3932,43 @@ body.owner-mode .owner-banner{display:flex !important}
   var histFormStatus = document.getElementById("histFormStatus");
   var histBackupStatus = document.getElementById("histBackupStatus");
 
+  /* Detalle completo de un cliente: su crédito y sus pagos, cuota por cuota.
+     Se abre al tocar su nombre en la lista de clientes. */
+  function detalleCliente(cli, st){
+    var pagadas = {};
+    (cli.pagos || []).forEach(function(pg){ pagadas[pg.cuota] = true; });
+    var plan = cli.plan ? planillaDePlan(cli.plan) : null;
+    var html = '<div class="hi-detalle" id="det-' + esc(cli.carnet) + '" hidden>';
+    html += '<h4>Su crédito</h4>';
+    html += '<p class="hi-meta">Nivel: <strong>' + (st.nivel ? NIVEL_CORTO[st.nivel] : "—") + '</strong> · Puntaje: <strong>' + (st.puntaje === null ? "—" : st.puntaje + " de 24") + '</strong> · ' + st.pct + '% a tiempo (' + st.aTiempo + ' de ' + st.total + ' pagos) · Total pagado: <strong>' + fmt(st.suma) + '</strong></p>';
+    if (plan){
+      var restantes = plan.filas.filter(function(f){ return !pagadas[f.n]; });
+      var saldo = 0;
+      restantes.forEach(function(f){ saldo += f.cuota; });
+      html += '<p class="hi-meta">Préstamo: ' + fmt(cli.plan.m) + ' a ' + cli.plan.p + ' meses (' + PERFILES[cli.plan.nv].nombre + ') · Total a pagar: ' + fmt(plan.totalPagar) + ' · Cuotas pagadas: ' + st.total + ' de ' + cli.plan.p + ' · Saldo restante: <strong>' + fmt(saldo) + '</strong>' + (restantes.length ? ' · Próxima cuota: Nº ' + restantes[0].n + ', vence ' + fechaBonita(restantes[0].venc) + ' (' + fmt(restantes[0].cuota) + ')' : ' · Préstamo cancelado') + '</p>';
+    } else {
+      html += '<p class="hi-meta">Para ver cuánto le queda, cargá los datos del préstamo (monto, plazo y nivel) en el formulario de arriba, una sola vez.</p>';
+    }
+    html += '<h4>Sus pagos</h4>';
+    var pagos = (cli.pagos || []).slice().sort(function(a, b){ return a.cuota - b.cuota; });
+    if (!pagos.length){
+      html += '<p class="hist-empty">Sin pagos registrados todavía.</p>';
+    } else {
+      html += pagos.map(function(pg){
+        var tarde = pg.pago > pg.venc;
+        var dias = tarde ? diasEntre(pg.venc, pg.pago) : 0;
+        var tag = tarde
+          ? '<span class="tag tag-late">Tarde · ' + dias + (dias === 1 ? " día" : " días") + "</span>"
+          : '<span class="tag tag-ok">A tiempo</span>';
+        return '<div class="pago-row"><span class="pr-main"><strong>Cuota Nº ' + pg.cuota + '</strong> · ' + fmt(pg.monto) +
+          '<span class="pr-sub">Venció el ' + fechaBonita(pg.venc) + " · Pagó el " + fechaBonita(pg.pago) + "</span></span>" +
+          tag + "</div>";
+      }).join("");
+    }
+    html += "</div>";
+    return html;
+  }
+
   function renderHistorial(){
     var contC = document.getElementById("histClientes");
     var contP = document.getElementById("histPagos");
@@ -3945,10 +3988,20 @@ body.owner-mode .owner-banner{display:flex !important}
         " · Puntaje " + st.puntaje + " de 24" +
         " · Total pagado: " + fmt(st.suma) +
         (cli.plan ? " · Préstamo: " + fmt(cli.plan.m) + " a " + cli.plan.p + " meses (" + PERFILES[cli.plan.nv].nombre + ")" : "");
-      return '<div class="hist-item"><div class="hi-head"><span class="hi-name">' + esc(cli.nombre) +
-        ' <span style="color:var(--muted);font-weight:600;font-size:.9rem">CI ' + esc(cli.carnet) + "</span></span>" +
-        badgeNivel(st.nivel) + '</div><p class="hi-meta">' + esc(meta) + "</p></div>";
+      return '<div class="hist-item"><div class="hi-head"><button type="button" class="hi-name-btn" data-detalle="' + esc(cli.carnet) + '">' + esc(cli.nombre) +
+        ' <span style="color:var(--muted);font-weight:600;font-size:.9rem">CI ' + esc(cli.carnet) + '</span> <span class="hi-flecha">▾</span></button>' +
+        badgeNivel(st.nivel) + '</div><p class="hi-meta">' + esc(meta) + "</p>" + detalleCliente(cli, st) + "</div>";
     }).join("");
+    contC.querySelectorAll("[data-detalle]").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        var det = document.getElementById("det-" + btn.getAttribute("data-detalle"));
+        if (!det) return;
+        var abierto = det.hidden;
+        det.hidden = !abierto;
+        var fl = btn.querySelector(".hi-flecha");
+        if (fl) fl.textContent = abierto ? "▴" : "▾";
+      });
+    });
 
     var todos = [];
     claves.forEach(function(k){
