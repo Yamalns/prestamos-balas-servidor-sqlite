@@ -1,0 +1,305 @@
+# Préstamos Balas — Versión con servidor (SQLite)
+
+La misma página de siempre (la v25 del artefacto `prestamos-balas-pagina-web`),
+pero con servidor: los datos ya no viven solo en cada teléfono, sino en
+un archivo SQLite dentro del mismo servicio. El teléfono y la computadora
+ven lo mismo, y el público y Yamal como dueño prueban en la misma página
+viva: **https://prestamosbalas.com**.
+
+- **Página:** `public/index.html` — generada desde el export v25 con
+  `node scripts/parchear-pagina.js`. No se edita a mano. Idéntica a la
+  de la versión con PostgreSQL (mismo archivo, mismo hash).
+- **Servidor:** `server.js` (Node.js + Express) + `db.js` (SQLite con
+  `node:sqlite`, incluido en Node, sin dependencias extra).
+- **Base:** un archivo SQLite con una tabla `pb_estado`, una sola fila
+  con todo el estado (`codigos`, `firmas`, `comprobantes`, `historial`)
+  y un número de versión. Ver `schema.sql`.
+- **Un solo servicio:** no hay base separada prendida. Por eso el uso
+  cabe en los $5 del plan Hobby (ver Costo).
+
+## Qué cambió respecto a la v25 (y qué NO)
+
+**Cambió solo la capa de almacenamiento** (localStorage → API), más dos
+cosas pedidas por Yamal:
+
+1. **Enlace del dominio (pedido 2026-12-03):** en `prestamosbalas.com`
+   el mensaje de aprobación de WhatsApp lleva siempre
+   `https://prestamosbalas.com#firma-PB1-XXX` (con el código dentro del
+   enlace), nunca el de Muse. Aunque en el teléfono haya un enlace viejo
+   de Muse guardado, el dominio manda. Fuera del dominio, el
+   comportamiento viejo se mantiene (enlace de Muse detectado o respaldo
+   pegado). Cubierto por `test/enlace.test.js`.
+2. **Respaldo:** el JSON de respaldo ahora incluye también las firmas
+   (versión 4). Los respaldos viejos se siguen importando igual.
+
+**No cambió nada más:** mismo aspecto, mismos textos, mismos flujos
+(solicitud, aprobación, planilla, firma con código, comprobante,
+recibo), mismo QR, misma casilla de depósito, mismo escudo + código
+8337 para el modo dueño, mismos PDFs, mismos mensajes de WhatsApp.
+El QR y el WhatsApp de "Ajuste del negocio" siguen aplicando solo en
+esa visita (están solo en la memoria de la página, como en la v25);
+para cambiarlos de forma permanente hay que editar el archivo de la
+página y volver a desplegar.
+
+## Cómo funciona la sincronización
+
+- Al abrir la página, el teléfono manda lo que tiene guardado al
+  servidor, que lo une con lo de los demás aparatos y devuelve el
+  estado completo. Así el primer teléfono que abre la página del
+  servidor sube sus datos viejos sin hacer nada especial.
+- Cada vez que algo cambia (aprobación, firma, comprobante, pago), la
+  página lo manda al servidor (con una pausa de 400 ms para no mandar
+  dos veces lo mismo).
+- Cada 30 segundos, si la página está visible, pregunta si algo cambió
+  en otro aparato y lo trae. Así Yamal ve la firma o el comprobante
+  del cliente sin recargar.
+- Si el servidor no responde, la página sigue funcionando en modo
+  local, como la versión estática: nada se pierde, y lo que se hizo
+  sin conexión sube cuando vuelve a haber.
+- El servidor **fusiona** en vez de reemplazar: si dos aparatos
+  escriben a la vez, ningún registro se pierde. Si dos préstamos
+  distintos terminan con el mismo código (dos aprobaciones casi
+  simultáneas), el segundo se guarda con el siguiente código libre y
+  el servidor lo avisa en la respuesta. Los comprobantes no se
+  duplican (se detectan por su huella, como antes). Cubierto por
+  `test/merge.test.js`, `test/servidor.test.js` y `test/sqlite.test.js`.
+
+## Por qué los datos no se pierden: el volumen
+
+La base es un archivo. Si el archivo viviera solo dentro del
+contenedor del servicio, se borraría en cada redespliegue. Por eso en
+Railway el archivo vive en un **volumen**: un disco aparte que queda
+pegado al servicio y sobrevive reinicios y redespliegues. Sin volumen
+no hay que desplegar (ver el paso 3).
+
+- En local el archivo es `datos/prestamos-balas.db` (se crea solo).
+- En Railway es `/data/prestamos-balas.db` (variable `SQLITE_PATH`).
+- Junto a la base quedan dos archivos chicos (`-wal` y `-shm`, del
+  modo WAL): son parte de la base, no se borran a mano.
+- La escritura es con `synchronous = FULL`: cada cambio llega al
+  disco antes de contestar, así un reinicio no deja un pago a medias.
+- Con 5 clientes (y aun con cientos), la base pesa kilobits: el
+  volumen de 1 GB sobra por años.
+
+## Correr en local
+
+```bash
+cd servidor-sqlite
+npm install
+npm test        # 24 pruebas: fusión, enlace del dominio, API y persistencia SQLite
+npm start       # sirve en http://localhost:3000, base en datos/
+```
+
+Sin base de datos, el servidor igual arranca y sirve la página en modo
+local (`/api/salud` dice `"base": false` y `/api/estado` contesta 503).
+
+Para regenerar la página desde un export nuevo de la v25:
+
+```bash
+node scripts/parchear-pagina.js [ruta-del-export]
+```
+
+El script falla si algún ancla no se encuentra exactamente una vez: así
+un cambio en la página original no se parchea a medias.
+
+## Desplegar en Railway (paso a paso)
+
+Yamal ya tiene la cuenta de Railway en Hobby ($5/mes) a nombre de
+Yamal Nallar Salvatierra (nallarsy@gmail.com). Falta subir este código
+y conectar el dominio.
+
+### 1. Subir el código a GitHub (una vez)
+
+1. Crear un repositorio nuevo en GitHub (por ejemplo
+   `prestamos-balas-servidor-sqlite`), vacío.
+2. Subir esta carpeta `servidor-sqlite/` como contenido del
+   repositorio (todo menos `node_modules/`, `datos/` y `.env`, que ya
+   están en `.gitignore`).
+3. Cada cambio que se suba a GitHub se despliega solo en Railway.
+
+Sin GitHub también se puede con la línea de comandos de Railway
+(`railway login` → `railway init` → `railway up` desde esta carpeta),
+pero con GitHub las actualizaciones son más simples.
+
+### 2. Crear el proyecto en Railway
+
+1. En https://railway.com → **New Project → Deploy from GitHub repo**
+   → elegir el repositorio.
+2. Railway detecta Node.js solo (Nixpacks) y usa `railway.json`:
+   arranca con `node server.js` y chequea la salud en `/api/salud`.
+   El `package.json` pide Node 22.5 o más nuevo (`engines`), que es
+   lo que necesita `node:sqlite`.
+3. El primer despliegue puede tardar unos minutos. Cuando diga
+   **Active**, abrir la dirección `*.up.railway.app` que da Railway y
+   comprobar que se ve la página.
+
+### 3. Agregar el volumen (paso clave, sin esto los datos se pierden)
+
+1. En el servicio web → **Settings → Volumes → New Volume**:
+   - Mount Path (dónde se monta): `/data`
+   - Size (tamaño): `1` GB (sobra; la base pesa kilobits).
+2. En el servicio web → **Variables → New Variable**:
+   - `SQLITE_PATH` = `/data/prestamos-balas.db`
+3. Redesplegar (Deploy → Redeploy). En los registros (Logs) debe
+   salir: `Base SQLite lista en: /data/prestamos-balas.db`
+4. Comprobar: abrir `https://<servicio>.up.railway.app/api/salud` →
+   debe decir `"base": true`.
+5. **Prueba de que el volumen quedó bien:** aprobar un préstamo de
+   prueba, redesplegar el servicio (Deploy → Redeploy) y comprobar
+   que el código sigue ahí. Si desaparece, el volumen no quedó
+   montado: revisar que el Mount Path sea `/data` y que
+   `SQLITE_PATH` apunte a `/data/prestamos-balas.db`.
+
+El `PORT` lo pone Railway solo; no hay que definirlo. **No hay que
+agregar ningún servicio de base de datos**: la base es el archivo
+del volumen.
+
+### 4. Conectar el dominio prestamosbalas.com
+
+1. En el servicio web → **Settings → Networking → Custom Domain** →
+   agregar `prestamosbalas.com` y también `www.prestamosbalas.com`.
+2. Railway muestra a qué dirección hay que apuntar el dominio
+   (algo como `xxxx.up.railway.app`). Anotarla.
+3. En **Cloudflare** (cuenta nallarsy@gmail.com, donde está el
+   dominio) → **DNS → Add record**:
+   - Tipo `CNAME`, nombre `@`, destino: la dirección que dio Railway.
+   - Tipo `CNAME`, nombre `www`, destino: la misma dirección.
+   - **Primero con el proxy apagado (nube gris, "DNS only")**: así
+     Railway puede verificar el dominio y emitir el certificado.
+   - TTL: Auto.
+4. Esperar unos minutos. En Railway el dominio debe pasar a **Active**
+   con el candado. Ahí ya abre `https://prestamosbalas.com`.
+5. Si se quiere, después se puede volver a prender el proxy de
+   Cloudflare (nube naranja). Si al prenderlo la página deja de
+   abrir, se apaga de nuevo y queda en DNS only, que funciona igual.
+
+### 5. Migrar los datos viejos (una vez, 2 minutos)
+
+1. Abrir `https://prestamosbalas.com` **primero en el teléfono de
+   Yamal** (el que tiene los códigos PB1-001… y el historial). Al
+   abrir, el teléfono sube solo sus datos al servidor.
+2. Después abrir la página en la computadora y comprobar que se ven
+   los mismos códigos e historial.
+3. Probar el circuito completo: aprobar un préstamo de prueba, abrir
+   el enlace del dominio en otro teléfono, firmar con el código y
+   comprobar que Yamal lo ve firmado en su teléfono.
+4. Respaldo extra (por si algo sale mal): en la página vieja, botón
+   **Descargar respaldo** (sección Historial) y guardar el JSON. En
+   la página nueva se puede cargar con **Cargar respaldo**. Ojo: el
+   respaldo que descarga la página vieja no trae las firmas, pero los
+   códigos firmados se reconocen igual por su estado "firmado".
+
+### 6. Cuando el dominio esté probado
+
+- Avisar a los clientes que la página ahora es `prestamosbalas.com`.
+- El enlace público viejo de Muse se puede dejar como está o
+  despublicar (en Muse: quitar el enlace compartido). Mejor
+  despublicarlo solo cuando el dominio ya esté probado, para que
+  nadie siga entrando por el enlace viejo.
+
+## Costo mensual: cabe en los $5 (confirmado)
+
+Tarifas publicadas de Railway: **vCPU $20/mes, RAM $10/GB/mes,
+salida de red $0,05/GB, disco $0,15/GB/mes**. El plan Hobby cuesta
+$5/mes e incluye $5 de uso: se paga lo que sea mayor entre la cuota
+($5) y el uso real. No es un tope de $5.
+
+| Concepto | Uso estimado (poco tráfico) | Costo |
+|---|---|---|
+| Web (Node + Express, ~0,2 GB RAM) | Un solo servicio prendido | ~$2,50/mes |
+| Volumen 1 GB (la base SQLite) | El disco del volumen | ~$0,15/mes |
+| Salida de red | La página pesa 3 MB; aun con 1.000 visitas/mes son ~3 GB | ~$0,15/mes |
+| **Uso total estimado** | | **~$2,80/mes** |
+| **Factura total** | Mayor entre $5 y el uso | **$5/mes** |
+
+**La cuenta: $2,80 de uso está por debajo de los $5 de crédito, así
+que la factura queda en $5 cerrados.** Hay margen: aun con 5.000
+visitas al mes el uso sería ~$3,40, todavía por debajo de $5. Con
+5 clientes (y con cientos) el costo no cambia: Railway cobra por
+tener el servicio prendido, no por cuántos préstamos hay guardados.
+La base pesa kilobits; lo que se guarda (códigos, firmas,
+comprobantes, historial) no mueve la factura.
+
+Recomendado igual: en Railway, poner un **límite de uso de $10**
+(Settings → Usage Limits, mínimo $10). Si se llega al límite, los
+servicios se apagan y llega un aviso, así la factura no se dispara
+sin que Yamal lo sepa. Y revisar el primer mes en Railway →
+**Usage** para ver el número real.
+
+El dominio es aparte: $11,17/año, ya pagado hasta el 3-dic-2027.
+
+## Qué guarda la base de datos
+
+Lo mismo que la página guardaba en cada teléfono, ahora en un solo
+lugar para todos: los códigos de aprobación (PB1-001… con monto,
+plazo, nivel y estado), las firmas (qué código se aceptó y cuándo),
+los comprobantes de pago (con su huella para no aplicar el mismo dos
+veces) y el historial de pagos de cada cliente. Con 5 clientes son
+unos pocos registros; la base crece de a poco con cada préstamo y
+cada pago. No hay nada más guardado: el QR y el WhatsApp de "Ajuste
+del negocio" siguen siendo solo de esa visita, como en la v25.
+
+## Si el negocio crece: pasar a PostgreSQL
+
+SQLite alcanza de sobra para pocos clientes y poco tráfico (un solo
+servicio, pocas escrituras por día). Si el negocio crece mucho (muchos
+clientes escribiendo a la vez, o más tráfico), conviene la versión
+con PostgreSQL, que está en `../servidor/` (ya preparada, con las
+mismas pruebas en verde). El cambio es solo la base: la página es la
+misma.
+
+Para migrar, dos caminos (el formato del estado es idéntico en las
+dos versiones):
+
+1. **Por la página:** en la versión SQLite, Historial → **Descargar
+   respaldo** (JSON v4, trae códigos, firmas, comprobantes e
+   historial). En la versión Postgres desplegada, Historial →
+   **Cargar respaldo**.
+2. **Con el script** (copia exacta por API, sin tocar archivos):
+   ```bash
+   node scripts/migrar-a-postgres.js https://prestamosbalas.com https://prestamosbalas.com
+   ```
+   con los dos servidores prendidos (el origen SQLite y el destino
+   Postgres). El destino fusiona lo que recibe: nada se pierde ni se
+   duplica, y si un código choca, lo renombra y lo avisa.
+
+Después de migrar, el costo pasa a ~$7–9/mes (web + Postgres son dos
+servicios prendidos). Esa es la decisión de pagar más solo cuando el
+negocio ya lo justifique.
+
+## Decisiones que tiene que tomar Yamal
+
+1. **¿Desplegamos ahora?** Este paquete solo prepara; nada se publicó
+   ni se desplegó. Para desplegar hay que seguir los pasos de arriba.
+2. **Límite de uso:** poner el tope de $10 en Railway (recomendado).
+3. **Enlace viejo de Muse:** despublicarlo cuando el dominio esté
+   probado, o dejarlo por ahora.
+4. **Privacidad de la API:** la API (`/api/estado`) no pide clave:
+   cualquiera que encuentre el dominio podría leer los datos de los
+   préstamos (nombres, carnets, montos). Es el mismo modelo de
+   confianza que la página ya tiene (el código de dueño 8337 está
+   escrito dentro de la página). Si Yamal quiere cerrarlo, las
+   opciones son poner la página detrás de Cloudflare Access (solo él
+   entra como dueño) o pedir clave para escribir; eso es un cambio
+   aparte, no está en este paquete.
+5. **QR y WhatsApp:** si cambia el QR o el número, sigue siendo
+   necesario editar el archivo y redesplegar (no quedaron guardados
+   en el servidor).
+
+## Archivos
+
+| Archivo | Qué es |
+|---|---|
+| `server.js` | Servidor Express: sirve la página y la API |
+| `db.js` | SQLite (`node:sqlite`) + fusión del estado (sin perder registros) |
+| `schema.sql` | Tabla `pb_estado` (el servidor la crea sola) |
+| `public/index.html` | La página v25 con los parches (dominio + servidor), idéntica a la versión Postgres |
+| `scripts/parchear-pagina.js` | Genera `public/index.html` desde el export v25 |
+| `scripts/migrar-a-postgres.js` | Copia el estado a la versión Postgres por API (para cuando el negocio crezca) |
+| `test/merge.test.js` | Pruebas de la fusión de datos |
+| `test/enlace.test.js` | Pruebas del enlace del dominio |
+| `test/servidor.test.js` | Pruebas de la API con base SQLite en memoria |
+| `test/sqlite.test.js` | Pruebas de persistencia en archivo (cierre/reapertura, WAL) |
+| `railway.json` | Arranque y chequeo de salud para Railway |
+| `.env.example` | Variables para correr en local (`SQLITE_PATH`) |
+| `package.json` | Dependencias (`express` solo; SQLite viene en Node) y `npm test` / `npm start` |
