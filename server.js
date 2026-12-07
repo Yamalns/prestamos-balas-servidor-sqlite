@@ -13,12 +13,25 @@
 //                es la ruta del volumen, por ejemplo
 //                /data/prestamos-balas.db (ver README: sin volumen,
 //                los datos se pierden al redesplegar).
+//   FOTOS_DIR    Dónde se guardan las fotos de las solicitudes
+//                (carnet, foto actual, QR de depósito). Si no se pone,
+//                se usa la carpeta "fotos" junto a la base, así en
+//                Railway quedan dentro del volumen /data y sobreviven
+//                redespliegues igual que la base.
+//
+// Fotos de la solicitud: el cliente las sube desde el formulario y el
+// dueño las ve en la página (Aprobación e Historial), sin depender de
+// que el cliente las adjunte a mano en WhatsApp: el botón de WhatsApp
+// solo manda texto y no puede llevar adjuntos. Mismo modelo de
+// confianza que el resto de la API: no hay clave; cualquiera que
+// adivine un código de solicitud (SOL-XXXXXX) puede ver esas fotos.
 //
 // Si no se puede abrir la base, el servidor igual sirve la página y
 // la API contesta que la base no está disponible: la página sigue
 // funcionando en modo local, como la versión estática de antes.
 
 const express = require("express");
+const fs = require("node:fs");
 const path = require("path");
 const {
   crearBase,
@@ -31,6 +44,31 @@ const {
 } = require("./db");
 
 const LIMITE_CUERPO = "10mb"; // las fotos de comprobantes viajan en miniatura
+
+// Fotos de la solicitud: un código SOL-XXXXXX por solicitud, un archivo
+// por rol (si el cliente vuelve a subir el mismo rol, se reemplaza).
+// El id y el rol se validan con lista cerrada, así la ruta nunca se
+// puede escapar de la carpeta de fotos (sin barras ni puntos).
+const ROLES_FOTO = [
+  "carnet-frente",
+  "carnet-reverso",
+  "foto-actual",
+  "qr-deposito",
+  "garante-carnet-frente",
+  "garante-carnet-reverso",
+  "garante-foto",
+];
+const RE_SOL_ID = /^SOL-[A-Z0-9]{6}$/;
+const MAX_FOTO_BYTES = 3 * 1024 * 1024; // 3 MB por foto
+const EXT_POR_MIME = {
+  "image/jpeg": ".jpg",
+  "image/png": ".png",
+  "image/webp": ".webp",
+};
+const ORDEN_ROLES = {};
+ROLES_FOTO.forEach(function (r, i) {
+  ORDEN_ROLES[r] = i;
+});
 
 // Límite simple contra abusos: 120 pedidos por minuto por IP en la API.
 // El uso normal (Yamal y sus clientes) queda muy por debajo.
@@ -50,11 +88,18 @@ function limitadorPorMinuto(maxPorMinuto) {
   };
 }
 
-function crearApp(base) {
+function crearApp(base, opts) {
   const app = express();
   app.disable("x-powered-by");
   app.set("trust proxy", true);
   app.use(express.json({ limit: LIMITE_CUERPO }));
+
+  // Carpeta de fotos: la variable de entorno manda; si no, la que se
+  // pasa al crear la app (junto a la base); si no, datos/fotos local.
+  const fotosDir =
+    process.env.FOTOS_DIR ||
+    (opts && opts.fotosDir) ||
+    path.join(__dirname, "datos", "fotos");
 
   const api = express.Router();
   api.use(limitadorPorMinuto(120));
@@ -122,6 +167,115 @@ function crearApp(base) {
 
   app.use("/api", api);
 
+  // --- Fotos de la solicitud -------------------------------------------
+  // POST /api/foto { id: "SOL-XXXXXX", rol: "carnet-frente",
+  //                   foto: "data:image/jpeg;base64,..." }
+  // La página achica la foto antes de mandarla (máx. 1200 px, JPEG
+  // 0.8), así lo que llega es chico. Sin clave, como el resto de la
+  // API. El archivo queda en <fotosDir>/<id>/<rol>.jpg|png|webp.
+  api.post("/foto", async (req, res) => {
+    try {
+      const body = req.body || {};
+      const id = String(body.id || "").toUpperCase();
+      const rol = String(body.rol || "");
+      if (!RE_SOL_ID.test(id)) {
+        return res
+          .status(400)
+          .json({ ok: false, error: "Código de solicitud inválido." });
+      }
+      if (ROLES_FOTO.indexOf(rol) === -1) {
+        return res
+          .status(400)
+          .json({ ok: false, error: "Tipo de foto inválido." });
+      }
+      const foto = String(body.foto || "");
+      const m = foto.match(
+        /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/
+      );
+      if (!m) {
+        return res.status(400).json({
+          ok: false,
+          error: "La foto tiene que ser una imagen JPG, PNG o WebP en base64.",
+        });
+      }
+      const buf = Buffer.from(m[2], "base64");
+      if (!buf.length || buf.length > MAX_FOTO_BYTES) {
+        return res.status(413).json({
+          ok: false,
+          error: "La foto es demasiado grande (máximo 3 MB).",
+        });
+      }
+      const ext = EXT_POR_MIME[m[1]];
+      const carpeta = path.join(fotosDir, id);
+      fs.mkdirSync(carpeta, { recursive: true });
+      // Si el mismo rol se subió antes con otra extensión, se borra el
+      // archivo viejo: cada rol tiene un solo archivo vigente.
+      Object.values(EXT_POR_MIME).forEach(function (otra) {
+        if (otra === ext) return;
+        try {
+          fs.unlinkSync(path.join(carpeta, rol + otra));
+        } catch (_) {}
+      });
+      fs.writeFileSync(path.join(carpeta, rol + ext), buf);
+      res.json({ ok: true, id, rol, url: "/api/foto/" + id + "/" + rol });
+    } catch (e) {
+      console.error("POST /api/foto:", e.message);
+      res.status(500).json({ ok: false, error: "No se pudo guardar la foto." });
+    }
+  });
+
+  // GET /api/fotos/:id — lista las fotos de una solicitud
+  // ({ ok, id, fotos: [{ rol, url }] }). Si la solicitud no tiene
+  // fotos todavía, la lista viene vacía (no es un error).
+  api.get("/fotos/:id", async (req, res) => {
+    const id = String(req.params.id || "").toUpperCase();
+    if (!RE_SOL_ID.test(id)) {
+      return res
+        .status(400)
+        .json({ ok: false, error: "Código de solicitud inválido." });
+    }
+    let archivos = [];
+    try {
+      archivos = fs.readdirSync(path.join(fotosDir, id));
+    } catch (_) {
+      archivos = [];
+    }
+    const fotos = archivos
+      .map(function (nombre) {
+        const m = nombre.match(/^([a-z-]+)\.(jpg|png|webp)$/);
+        if (!m || ROLES_FOTO.indexOf(m[1]) === -1) return null;
+        return { rol: m[1], url: "/api/foto/" + id + "/" + m[1] };
+      })
+      .filter(Boolean)
+      .sort(function (a, b) {
+        return ORDEN_ROLES[a.rol] - ORDEN_ROLES[b.rol];
+      });
+    res.json({ ok: true, id, fotos });
+  });
+
+  // GET /api/foto/:id/:rol — sirve el archivo de una foto.
+  api.get("/foto/:id/:rol", async (req, res) => {
+    const id = String(req.params.id || "").toUpperCase();
+    const rol = String(req.params.rol || "");
+    if (!RE_SOL_ID.test(id) || ROLES_FOTO.indexOf(rol) === -1) {
+      return res.status(404).json({ ok: false, error: "Foto no encontrada." });
+    }
+    const carpeta = path.join(fotosDir, id);
+    const exts = [".jpg", ".png", ".webp"];
+    for (let i = 0; i < exts.length; i++) {
+      const ruta = path.join(carpeta, rol + exts[i]);
+      if (fs.existsSync(ruta)) {
+        res.setHeader(
+          "Content-Type",
+          "image/" + (exts[i] === ".jpg" ? "jpeg" : exts[i].slice(1))
+        );
+        res.setHeader("Cache-Control", "no-cache");
+        return res.sendFile(ruta);
+      }
+    }
+    res.status(404).json({ ok: false, error: "Foto no encontrada." });
+  });
+
   // La página: un solo archivo, con todo adentro (estilos, imágenes y
   // lógica). Se sirve en la raíz del dominio.
   const publico = path.join(__dirname, "public");
@@ -179,7 +333,12 @@ async function main() {
     }
     base = null;
   }
-  const app = crearApp(base);
+  // Las fotos de las solicitudes van en la carpeta "fotos" junto a la
+  // base: en Railway es /data/fotos, dentro del mismo volumen, así
+  // sobreviven reinicios y redespliegues igual que la base.
+  const fotosDir = path.join(path.dirname(rutaBase), "fotos");
+  const app = crearApp(base, { fotosDir });
+  console.log("Fotos de solicitudes en: " + fotosDir);
   app.listen(puerto, () => {
     console.log("Préstamos Balas escuchando en el puerto " + puerto);
   });
