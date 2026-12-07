@@ -257,6 +257,14 @@ footer .fine{color:#8fa3c8;font-size:.82rem;margin-top:14px}
 .comp-preview{margin-top:12px;display:none}
 .comp-preview.show{display:block}
 .comp-preview img{max-width:260px;border:1px solid var(--line);border-radius:10px;display:block}
+
+/* Fotos de la solicitud subidas al servidor (las ve el dueño en
+   Aprobación y en el historial del cliente): miniaturas en fila, y al
+   tocar una se abre grande en una pestaña nueva. */
+.fotos-sol{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.fotos-sol a{display:block;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;text-decoration:none}
+.fotos-sol img{display:block;width:120px;height:120px;object-fit:cover}
+.fotos-sol .foto-rol{display:block;font-size:.78rem;font-weight:700;color:#16233d;padding:4px 6px;background:#f4f6fb;text-align:center}
 .gen-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px}
 
 /* COMPROBANTE EN REVISIÓN */
@@ -661,7 +669,7 @@ body.owner-mode .owner-banner{display:flex !important}
         <div class="f full">
           <fieldset class="docs-box">
             <legend>Tus documentos en foto</legend>
-            <p class="docs-intro">Para revisar tu solicitud necesitamos ver tu carnet y una foto tuya reciente. Subí fotos claras, con buena luz y los datos legibles. Al enviar tu solicitud por WhatsApp, adjuntá estas mismas fotos en el chat: el texto de la solicitud avisa cuáles cargaste, pero las fotos viajan como adjuntos del chat.</p>
+            <p class="docs-intro">Para revisar tu solicitud necesitamos ver tu carnet y una foto tuya reciente. Subí fotos claras, con buena luz y los datos legibles. Las fotos se envían solas a Préstamos Balas cuando las cargás: si alguna no se pudo enviar, te lo avisamos acá mismo y esa la adjuntás en el chat de WhatsApp.</p>
             <div class="upload-grid">
               <div class="f">
                 <label for="s-ci-anverso">Carnet de identidad — anverso (frente)</label>
@@ -742,7 +750,7 @@ body.owner-mode .owner-banner{display:flex !important}
           <button type="button" class="btn btn-navy" id="btnCopy">Copiar solicitud</button>
           <button type="button" class="btn btn-line" id="btnDownload">Descargar solicitud (.txt)</button>
         </div>
-        <p style="color:var(--muted);font-size:.92rem;margin:14px 0 0">Tocá «Enviar por WhatsApp»: se abre WhatsApp con un chat a Préstamos Balas, al número <strong id="waDestinoNum" style="color:var(--ink)">+1 775 400 8337</strong>, con tu solicitud ya escrita. Dentro de WhatsApp tocá la flecha de enviar y tu solicitud llega para su revisión personal. <strong>Y adjuntá en ese mismo chat las fotos que cargaste</strong> — tu carnet (anverso y reverso), tu foto actual, tu QR de depósito si lo cargaste y, si tenés garante, las suyas —: el texto de la solicitud no las lleva adjuntas, las fotos van como adjuntos del chat. Si WhatsApp no se abre, tocá «Copiar solicitud», abrí WhatsApp a ese mismo número y pegá el texto. También podés descargarla y guardarla.</p>
+        <p style="color:var(--muted);font-size:.92rem;margin:14px 0 0">Tocá «Enviar por WhatsApp»: se abre WhatsApp con un chat a Préstamos Balas, al número <strong id="waDestinoNum" style="color:var(--ink)">+1 775 400 8337</strong>, con tu solicitud ya escrita. Dentro de WhatsApp tocá la flecha de enviar y tu solicitud llega para su revisión personal. <strong>Las fotos que cargaste ya se enviaron solas a Préstamos Balas.</strong> Si alguna no se pudo enviar, te lo avisamos al cargarla: esa sí adjuntala en este mismo chat (tu carnet, tu foto actual, tu QR de depósito o las de tu garante). Si WhatsApp no se abre, tocá «Copiar solicitud», abrí WhatsApp a ese mismo número y pegá el texto. También podés descargarla y guardarla.</p>
         <p class="dl-status" id="dlStatus" aria-live="polite"></p>
         <div class="ayuda-box">
           <p class="ayuda-title">¿No te deja enviar por WhatsApp ni descargar?</p>
@@ -811,7 +819,8 @@ body.owner-mode .owner-banner{display:flex !important}
         <div class="f"><label for="ap-dep-banco">Banco para el depósito</label><input id="ap-dep-banco" type="text" placeholder="Banco de la cuenta del cliente"><p class="hint">Viene de la solicitud del cliente: a esta cuenta, o a su QR, va el depósito apenas firme su planilla.</p></div>
         <div class="f"><label for="ap-dep-cuenta">Número de cuenta para el depósito</label><input id="ap-dep-cuenta" type="text" inputmode="numeric" placeholder="Número de cuenta del cliente"></div>
         <div class="f"><label for="ap-dep-titular">Titular de la cuenta de depósito</label><input id="ap-dep-titular" type="text" placeholder="Nombre del titular de la cuenta"></div>
-        <div class="f"><label>QR de depósito del cliente</label><p class="hint" id="apDepQrInfo" style="margin:0">La foto del QR del cliente viaja como adjunto en el chat de WhatsApp de su solicitud: revisala ahí. Si dejó número de cuenta, el depósito puede ir directo a la cuenta.</p></div>
+        <div class="f"><label>QR de depósito del cliente</label><p class="hint" id="apDepQrInfo" style="margin:0">La foto del QR del cliente, si la subió, aparece abajo en «Fotos de la solicitud»; si no la subió, viaja como adjunto en el chat de WhatsApp de su solicitud. Si dejó número de cuenta, el depósito puede ir directo a la cuenta.</p></div>
+        <div class="f"><label>Fotos de la solicitud</label><p class="hint" id="apSolFotosInfo" style="margin:0">Pegá la solicitud para ver acá sus fotos: el carnet, la foto actual y el QR de depósito. Tocá una foto para verla grande. Si el cliente no subió fotos, van como adjuntos en el chat de WhatsApp.</p><div class="fotos-sol" id="apSolFotos"></div></div>
       </div>
       <p class="aprob-parcial-aviso" id="apParcialAviso" hidden></p>
       <div class="form-actions">
@@ -1490,6 +1499,72 @@ body.owner-mode .owner-banner{display:flex !important}
   /* ---------- Fotos de la solicitud: carnet (anverso y reverso) y foto actual ---------- */
   var fotosCargadas = {};
   var fotosUrls = {};
+  /* Fotos que ya llegaron al servidor (clave -> true). Si una foto no se
+     pudo subir, queda solo anotada y el cliente la adjunta en el chat,
+     como antes. */
+  var fotosSubidas = {};
+  /* Código de la solicitud: se genera una sola vez por solicitud, cuando
+     se elige la primera foto, y viaja en el texto de WhatsApp para que
+     el dueño vea las fotos en la página. Sin letras que se confunden
+     (sin 0, O, 1, I ni L). */
+  var solicitudId = "";
+  function generarSolicitudId(){
+    var abc = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+    var s = "";
+    for (var i = 0; i < 6; i++) s += abc[Math.floor(Math.random() * abc.length)];
+    return "SOL-" + s;
+  }
+  /* Rol de cada foto en el servidor (tiene que coincidir con ROLES_FOTO
+     del servidor). */
+  var ROLES_FOTO_SOL = {
+    ciAnverso: "carnet-frente",
+    ciReverso: "carnet-reverso",
+    fotoSolicitante: "foto-actual",
+    depQr: "qr-deposito",
+    gCiAnverso: "garante-carnet-frente",
+    gCiReverso: "garante-carnet-reverso",
+    gFoto: "garante-foto"
+  };
+  /* Subir la foto al servidor: el dueño la ve en la página, sin que el
+     cliente tenga que adjuntarla a mano en WhatsApp. La foto se achica
+     antes de subir (máx. 1200 px, JPEG 0.8) para que pese poco. Si la
+     subida falla (sin señal, servidor caído), queda el comportamiento
+     de antes: la foto solo se anota y el cliente la adjunta en el chat. */
+  function subirFotoSolicitud(clave, file, estadoEl){
+    var rol = ROLES_FOTO_SOL[clave];
+    if (!rol) return;
+    if (!solicitudId) solicitudId = generarSolicitudId();
+    if (estadoEl) estadoEl.textContent = "Subiendo la foto…";
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    function fallo(){
+      URL.revokeObjectURL(url);
+      if (estadoEl){ estadoEl.textContent = "Foto cargada: " + file.name + " — adjuntala en el chat de WhatsApp."; estadoEl.classList.add("ok"); }
+    }
+    img.onload = function(){
+      try {
+        var max = 1200;
+        var es = Math.min(1, max / Math.max(img.width || max, img.height || max));
+        var cv = document.createElement("canvas");
+        cv.width = Math.max(1, Math.round((img.width || max) * es));
+        cv.height = Math.max(1, Math.round((img.height || max) * es));
+        cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+        var dataUrl = cv.toDataURL("image/jpeg", 0.8);
+        URL.revokeObjectURL(url);
+        fetch("/api/foto", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: solicitudId, rol: rol, foto: dataUrl }) })
+          .then(function(r){ if (!r.ok) throw new Error("http " + r.status); return r.json(); })
+          .then(function(res){
+            if (res && res.ok){
+              fotosSubidas[clave] = true;
+              if (estadoEl){ estadoEl.textContent = "Foto cargada y enviada a Préstamos Balas ✓"; estadoEl.classList.add("ok"); }
+            } else { fallo(); }
+          })
+          .catch(fallo);
+      } catch(e){ fallo(); }
+    };
+    img.onerror = fallo;
+    img.src = url;
+  }
   [
     ["s-ci-anverso","ciAnverso","prev-ci-anverso","img-ci-anverso","est-ci-anverso"],
     ["s-ci-reverso","ciReverso","prev-ci-reverso","img-ci-reverso","est-ci-reverso"],
@@ -1515,10 +1590,12 @@ body.owner-mode .owner-banner{display:flex !important}
       document.getElementById(cfg[2]).classList.add("show");
       fotosCargadas[cfg[1]] = file.name;
       if (estado){ estado.textContent = "Foto cargada: " + file.name; estado.classList.add("ok"); }
+      subirFotoSolicitud(cfg[1], file, estado);
     });
   });
   function lineaFoto(clave, etiqueta){
-    return etiqueta + ": " + (fotosCargadas[clave] ? "cargada (" + fotosCargadas[clave] + ")" : "sin cargar");
+    if (fotosSubidas[clave]) return etiqueta + ": enviada a Préstamos Balas ✓";
+    return etiqueta + ": " + (fotosCargadas[clave] ? "cargada (" + fotosCargadas[clave] + ") — la adjunto en este chat" : "sin cargar");
   }
   var selGarante = document.getElementById("f-tiene-garante");
   var bloqueGarante = document.getElementById("garanteBloque");
@@ -1577,7 +1654,7 @@ body.owner-mode .owner-banner{display:flex !important}
       "Banco para el depósito: " + (val("f-dep-banco") || "—"),
       "Número de cuenta para el depósito: " + (depCuenta || "—"),
       "Titular de la cuenta para el depósito: " + (val("f-dep-titular") || "—"),
-      "QR para el depósito: " + (fotosCargadas.depQr ? "cargado (" + fotosCargadas.depQr + ") — lo adjunto en este mismo chat" : "sin cargar"),
+      "QR para el depósito: " + (fotosSubidas.depQr ? "cargado y enviado a Préstamos Balas" : (fotosCargadas.depQr ? "cargado (" + fotosCargadas.depQr + ") — lo adjunto en este mismo chat" : "sin cargar")),
       "Garante: " + (val("f-garante") || "—"),
       "Motivo del préstamo: " + (val("f-mensaje") || "—")
     ];
@@ -1596,6 +1673,10 @@ body.owner-mode .owner-banner{display:flex !important}
     lines.push("AUTORIZACIÓN: autorizo a Préstamos Balas a publicar mi nombre y mi foto en sus redes sociales, identificándome como no pagador, si no pago mis cuotas en las fechas acordadas.");
     lines.push("");
     lines.push("Declaro que los datos son verdaderos y acepto que mi solicitud sea revisada personalmente. El puntaje de crédito es interno de Préstamos Balas.");
+    /* Código de la solicitud, arriba del todo para que el dueño lo vea
+       apenas abre el mensaje: con ese código la página muestra las
+       fotos en Aprobación. Solo si se cargó al menos una foto. */
+    if (solicitudId) lines.splice(2, 0, "Código de solicitud: " + solicitudId);
     lastText = lines.join("\n");
     summaryText.textContent = lastText;
     aplicarWhatsApp();
@@ -2780,6 +2861,56 @@ body.owner-mode .owner-banner{display:flex !important}
   var aprobResultado = document.getElementById("aprobResultado");
   var ultimoCodigo = "";
   var aprobDepQr = 0;
+  /* Código de la solicitud pegada (SOL-XXXXXX) y el nombre que venía en
+     esa solicitud: el código se guarda en el registro de la aprobación
+     solo si el nombre sigue siendo el mismo al generar (así no se le
+     pegan las fotos de otra solicitud a un préstamo llenado a mano). */
+  var aprobSolId = "";
+  var aprobSolNombre = "";
+  /* Nombres lindos para cada rol de foto, en la página del dueño. */
+  var ETIQUETAS_ROL = {
+    "carnet-frente": "Carnet — frente",
+    "carnet-reverso": "Carnet — atrás",
+    "foto-actual": "Foto actual",
+    "qr-deposito": "QR de depósito",
+    "garante-carnet-frente": "Garante — carnet frente",
+    "garante-carnet-reverso": "Garante — carnet atrás",
+    "garante-foto": "Garante — foto"
+  };
+  function fotosSolHTML(fotos){
+    return fotos.map(function(f){
+      return '<a href="' + f.url + '" target="_blank" rel="noopener"><img src="' + f.url + '" alt="Foto de la solicitud: ' + esc(f.rol) + '"><span class="foto-rol">' + esc(ETIQUETAS_ROL[f.rol] || f.rol) + "</span></a>";
+    }).join("");
+  }
+  /* Mostrar las fotos de una solicitud en el panel de Aprobación. Si la
+     solicitud no trae código o no subió fotos, queda el aviso de que
+     las fotos van como adjuntos en el chat de WhatsApp. */
+  function mostrarFotosSolicitud(solId){
+    var info = document.getElementById("apSolFotosInfo");
+    var cont = document.getElementById("apSolFotos");
+    if (!info || !cont) return;
+    if (!solId){
+      cont.innerHTML = "";
+      info.textContent = "Esta solicitud no trae código de fotos: las fotos (si las hay) están adjuntas en el chat de WhatsApp.";
+      return;
+    }
+    info.textContent = "Buscando las fotos de la solicitud " + solId + "…";
+    cont.innerHTML = "";
+    fetch("/api/fotos/" + encodeURIComponent(solId), { cache: "no-store" })
+      .then(function(r){ if (!r.ok) throw new Error("http " + r.status); return r.json(); })
+      .then(function(res){
+        var fotos = (res && res.fotos) || [];
+        if (!fotos.length){
+          info.textContent = "La solicitud " + solId + " no trae fotos subidas: revisá el chat de WhatsApp, ahí van como adjuntos.";
+          return;
+        }
+        info.textContent = "Fotos de la solicitud " + solId + " (tocá una para verla grande):";
+        cont.innerHTML = fotosSolHTML(fotos);
+      })
+      .catch(function(){
+        info.textContent = "No se pudieron cargar las fotos ahora (sin conexión con el servidor): revisá el chat de WhatsApp, ahí van como adjuntos.";
+      });
+  }
   var aprobPlanillaTexto = "";
   var aprobDatosPDF = null;
   var aprobMsgWa = "";
@@ -2839,10 +2970,19 @@ body.owner-mode .owner-banner{display:flex !important}
     aprobDepQr = depQrTxt && /cargad/i.test(depQrTxt) ? 1 : 0;
     var qrInfoEl = document.getElementById("apDepQrInfo");
     if (qrInfoEl && depQrTxt){
-      qrInfoEl.textContent = aprobDepQr
-        ? "El cliente cargó la foto de su QR en la solicitud: está adjunta en el chat de WhatsApp de su solicitud, lista para depositarle ahí."
-        : "El cliente no cargó foto de QR en su solicitud: el depósito va a su número de cuenta.";
+      qrInfoEl.textContent = !aprobDepQr
+        ? "El cliente no cargó foto de QR en su solicitud: el depósito va a su número de cuenta."
+        : (/enviado a Préstamos Balas/i.test(depQrTxt)
+          ? "El cliente cargó la foto de su QR en la solicitud: la ves abajo en «Fotos de la solicitud», lista para depositarle ahí."
+          : "El cliente cargó la foto de su QR en la solicitud: está adjunta en el chat de WhatsApp de su solicitud, lista para depositarle ahí.");
     }
+    /* Código de la solicitud: con ese código la página trae las fotos
+       que el cliente subió (carnet, foto actual y QR) y las muestra
+       acá mismo, en «Fotos de la solicitud». */
+    var solIdTxt = buscar(/Código de solicitud:\s*(SOL-[A-Za-z0-9]+)/i);
+    aprobSolId = solIdTxt ? solIdTxt.toUpperCase() : "";
+    aprobSolNombre = nombre || "";
+    mostrarFotosSolicitud(aprobSolId);
     if (!llenos){
       estado.textContent = "No se reconoció ese texto como una solicitud de Préstamos Balas. Pegá la solicitud completa, tal como llega por WhatsApp.";
       return;
@@ -2900,7 +3040,7 @@ body.owner-mode .owner-banner{display:flex !important}
     var codigo = siguienteCodigo();
     ultimoCodigo = codigo;
     aprobDatosPDF = { datos: datos, codigo: codigo };
-    codigosData[codigo] = { n: datos.n, ci: datos.ci, m: monto, p: plazo, nv: clave, f: datos.f, g: garante, db: datos.db, dc: datos.dc, dt: datos.dt, dq: datos.dq, sol: solicitado, emitido: hoyISO(), estado: "emitido", firmado: "" };
+    codigosData[codigo] = { n: datos.n, ci: datos.ci, m: monto, p: plazo, nv: clave, f: datos.f, g: garante, db: datos.db, dc: datos.dc, dt: datos.dt, dq: datos.dq, sol: solicitado, solId: (aprobSolNombre && aprobSolNombre === val("ap-nombre")) ? aprobSolId : "", emitido: hoyISO(), estado: "emitido", firmado: "" };
     codigosSave();
     renderCodigos();
     var plan = construirPlanilla(datos);
@@ -3934,6 +4074,42 @@ body.owner-mode .owner-banner{display:flex !important}
 
   /* Detalle completo de un cliente: su crédito y sus pagos, cuota por cuota.
      Se abre al tocar su nombre en la lista de clientes. */
+  /* Código de solicitud (fotos) del préstamo de un cliente, si lo tiene:
+     se busca en los códigos de aprobación por su carnet. Si tuvo más de
+     un préstamo, queda el más reciente. */
+  function solIdDeCliente(carnet){
+    var dig = soloDigitos(carnet);
+    var mejor = null;
+    Object.keys(codigosData || {}).forEach(function(codigo){
+      var reg = codigosData[codigo];
+      if (!reg || !reg.solId) return;
+      if (soloDigitos(reg.ci) !== dig) return;
+      if (!mejor || String(reg.emitido || "") >= String(mejor.emitido || "")) mejor = reg;
+    });
+    return mejor ? mejor.solId : "";
+  }
+  /* Cargar las fotos de la solicitud dentro de un detalle abierto (solo
+     cuando el dueño abre el nombre del cliente, y una sola vez por
+     apertura de la página). */
+  function cargarFotosDe(det){
+    if (!det) return;
+    var contenedores = det.querySelectorAll("[data-fotos-sol]");
+    contenedores.forEach(function(cont){
+      if (cont.getAttribute("data-fotos-cargado")) return;
+      cont.setAttribute("data-fotos-cargado", "1");
+      var solId = cont.getAttribute("data-fotos-sol");
+      cont.innerHTML = '<p class="hist-empty">Cargando las fotos…</p>';
+      fetch("/api/fotos/" + encodeURIComponent(solId), { cache: "no-store" })
+        .then(function(r){ if (!r.ok) throw new Error("http " + r.status); return r.json(); })
+        .then(function(res){
+          var fotos = (res && res.fotos) || [];
+          if (!fotos.length){ cont.innerHTML = '<p class="hist-empty">Sin fotos subidas en esta solicitud.</p>'; return; }
+          cont.innerHTML = fotosSolHTML(fotos);
+        })
+        .catch(function(){ cont.innerHTML = '<p class="hist-empty">No se pudieron cargar las fotos ahora.</p>'; });
+    });
+  }
+
   function detalleCliente(cli, st){
     var pagadas = {};
     (cli.pagos || []).forEach(function(pg){ pagadas[pg.cuota] = true; });
@@ -3948,6 +4124,10 @@ body.owner-mode .owner-banner{display:flex !important}
       html += '<p class="hi-meta">Préstamo: ' + fmt(cli.plan.m) + ' a ' + cli.plan.p + ' meses (' + PERFILES[cli.plan.nv].nombre + ') · Total a pagar: ' + fmt(plan.totalPagar) + ' · Cuotas pagadas: ' + st.total + ' de ' + cli.plan.p + ' · Saldo restante: <strong>' + fmt(saldo) + '</strong>' + (restantes.length ? ' · Próxima cuota: Nº ' + restantes[0].n + ', vence ' + fechaBonita(restantes[0].venc) + ' (' + fmt(restantes[0].cuota) + ')' : ' · Préstamo cancelado') + '</p>';
     } else {
       html += '<p class="hi-meta">Para ver cuánto le queda, cargá los datos del préstamo (monto, plazo y nivel) en el formulario de arriba, una sola vez.</p>';
+    }
+    var solCli = solIdDeCliente(cli.carnet);
+    if (solCli){
+      html += '<h4>Fotos de su solicitud</h4><div class="fotos-sol" data-fotos-sol="' + esc(solCli) + '"><p class="hist-empty">Abriendo las fotos…</p></div>';
     }
     html += '<h4>Sus pagos</h4>';
     var pagos = (cli.pagos || []).slice().sort(function(a, b){ return a.cuota - b.cuota; });
@@ -4000,6 +4180,7 @@ body.owner-mode .owner-banner{display:flex !important}
         det.hidden = !abierto;
         var fl = btn.querySelector(".hi-flecha");
         if (fl) fl.textContent = abierto ? "▴" : "▾";
+        if (abierto) cargarFotosDe(det);
       });
     });
 
