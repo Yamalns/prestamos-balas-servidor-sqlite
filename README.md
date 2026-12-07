@@ -76,17 +76,47 @@ no hay que desplegar (ver el paso 3).
 - En Railway es `/data/prestamos-balas.db` (variable `SQLITE_PATH`).
 - Junto a la base quedan dos archivos chicos (`-wal` y `-shm`, del
   modo WAL): son parte de la base, no se borran a mano.
+- Las fotos de las solicitudes (carnet, foto actual, QR de depósito)
+  viven en archivos en la carpeta `fotos` junto a la base: en local
+  `datos/fotos/`, en Railway `/data/fotos/`, dentro del mismo volumen,
+  así sobreviven reinicios y redespliegues igual que la base. Cada
+  solicitud tiene su carpeta (`SOL-XXXXXX`) con un archivo por foto.
 - La escritura es con `synchronous = FULL`: cada cambio llega al
   disco antes de contestar, así un reinicio no deja un pago a medias.
 - Con 5 clientes (y aun con cientos), la base pesa kilobits: el
   volumen de 1 GB sobra por años.
+
+## Fotos de la solicitud (carnet, foto actual, QR)
+
+Antes, las fotos del cliente solo viajaban si él las adjuntaba a mano
+en WhatsApp: el botón de WhatsApp solo manda texto y no puede llevar
+adjuntos, así que cuando el cliente no las adjuntaba, el dueño no las
+veía en ningún lado. Ahora la página las sube solas al servidor:
+
+- Al elegir una foto en el formulario, la página la achica (máx. 1200
+  px, JPEG 0.8) y la sube a `POST /api/foto` con el código de la
+  solicitud (`SOL-XXXXXX`, uno por solicitud) y el rol de la foto
+  (carnet-frente, carnet-reverso, foto-actual, qr-deposito y las tres
+  del garante). La foto queda en `fotos/<SOL-XXXXXX>/<rol>.jpg`.
+- El texto de la solicitud lleva la línea `Código de solicitud:
+  SOL-XXXXXX`. En Aprobación, al pegar la solicitud, el dueño ve las
+  fotos en miniatura (toca una para verla grande). El código queda
+  guardado en el registro de la aprobación, así las fotos también se
+  ven en el historial del cliente (tocando su nombre).
+- Si una foto no se pudo subir (sin señal, servidor caído), el
+  formulario sigue funcionando como antes: la foto solo se anota y el
+  cliente la adjunta en el chat de WhatsApp.
+- Límites: solo JPG, PNG o WebP, máximo 3 MB por foto. Sin clave,
+  como el resto de la API (ver "Privacidad de la API" abajo). Las
+  fotos no viajan en el respaldo JSON ni en la migración a Postgres
+  (son archivos en el volumen, no registros de la base).
 
 ## Correr en local
 
 ```bash
 cd servidor-sqlite
 npm install
-npm test        # 24 pruebas: fusión, enlace del dominio, API y persistencia SQLite
+npm test        # 35 pruebas: fusión, enlace del dominio, API, fotos de la solicitud y persistencia SQLite
 npm start       # sirve en http://localhost:3000, base en datos/
 ```
 
@@ -274,14 +304,15 @@ negocio ya lo justifique.
 2. **Límite de uso:** poner el tope de $10 en Railway (recomendado).
 3. **Enlace viejo de Muse:** despublicarlo cuando el dominio esté
    probado, o dejarlo por ahora.
-4. **Privacidad de la API:** la API (`/api/estado`) no pide clave:
-   cualquiera que encuentre el dominio podría leer los datos de los
-   préstamos (nombres, carnets, montos). Es el mismo modelo de
-   confianza que la página ya tiene (el código de dueño 8337 está
-   escrito dentro de la página). Si Yamal quiere cerrarlo, las
-   opciones son poner la página detrás de Cloudflare Access (solo él
-   entra como dueño) o pedir clave para escribir; eso es un cambio
-   aparte, no está en este paquete.
+4. **Privacidad de la API:** la API (`/api/estado`, `/api/foto`,
+   `/api/fotos`) no pide clave: cualquiera que encuentre el dominio
+   podría leer los datos de los préstamos (nombres, carnets, montos)
+   y ver las fotos de una solicitud si adivina su código
+   (`SOL-XXXXXX`). Es el mismo modelo de confianza que la página ya
+   tiene (el código de dueño 8337 está escrito dentro de la página).
+   Si Yamal quiere cerrarlo, las opciones son poner la página detrás
+   de Cloudflare Access (solo él entra como dueño) o pedir clave para
+   escribir; eso es un cambio aparte, no está en este paquete.
 5. **QR y WhatsApp:** si cambia el QR o el número, sigue siendo
    necesario editar el archivo y redesplegar (no quedaron guardados
    en el servidor).
@@ -300,6 +331,7 @@ negocio ya lo justifique.
 | `test/enlace.test.js` | Pruebas del enlace del dominio |
 | `test/servidor.test.js` | Pruebas de la API con base SQLite en memoria |
 | `test/sqlite.test.js` | Pruebas de persistencia en archivo (cierre/reapertura, WAL) |
+| `test/fotos.test.js` | Pruebas de las fotos de la solicitud (subida, listado, rechazos) |
 | `railway.json` | Arranque y chequeo de salud para Railway |
-| `.env.example` | Variables para correr en local (`SQLITE_PATH`) |
+| `.env.example` | Variables para correr en local (`SQLITE_PATH`, `FOTOS_DIR`) |
 | `package.json` | Dependencias (`express` solo; SQLite viene en Node) y `npm test` / `npm start` |
