@@ -412,9 +412,16 @@ function prepararCapa(datosLocales) {
   let versionServidor = 0;
   let respuestaGet = null;
   const intervalos = [];
+  const elementos = {};
   const ctx = {
     console,
-    document: { visibilityState: "visible" },
+    document: {
+      visibilityState: "visible",
+      getElementById(id) {
+        if (!elementos[id]) elementos[id] = crearElemento(id);
+        return elementos[id];
+      },
+    },
     setTimeout(fn) { return 0; },
     setInterval(fn) { intervalos.push(fn); return 1; },
     fetch: async (url, opts) => {
@@ -488,6 +495,7 @@ function prepararCapa(datosLocales) {
   vm.runInContext(html.slice(inicioCapa, finCapa), ctx, { filename: "capa-servidor.js" });
   return {
     ctx,
+    elementos,
     llamadas,
     intervalos,
     ponerRespuestaGet(res) { respuestaGet = res; },
@@ -614,16 +622,17 @@ test("servidor vacío y teléfono vacío: no se rompe nada", async () => {
   assert.deepEqual(porJson(ctx.histData), { clientes: {} });
 });
 
-// --- Botón manual "Guardar en el servidor" --------------------------------
+// --- Historial: sin botón de guardar (solo respaldo) ---------------------
+// Decisión de Yamal, 2026-12-08: los botones generales van SOLO al final
+// de todo, en el pie. En Historial quedan solo "Descargar respaldo del
+// historial" y "Cargar respaldo", que son respaldo, no guardar.
 
-test("botón Guardar en el servidor: solo dueño, junto a los respaldos, con líneas de estado", () => {
-  const iBtn = html.indexOf('id="btnGuardarServidor"');
-  assert.ok(iBtn !== -1, "no existe el botón Guardar en el servidor");
-  const tag = html.slice(html.lastIndexOf("<button", iBtn), iBtn);
-  assert.ok(tag.includes("owner-only"), "el botón tiene que ser solo para el dueño (owner-only)");
-  const iDescargar = html.indexOf('id="btnDescargarRespaldo"');
-  assert.ok(iBtn > iDescargar && iBtn - iDescargar < 800, "el botón tiene que estar junto a Descargar/Cargar respaldo");
-  assert.ok(html.includes('id="guardarServidorStatus"'), "falta la línea de estado del guardado");
+test("en Historial no hay botón de guardar: solo Descargar y Cargar respaldo", () => {
+  assert.ok(!html.includes('id="btnGuardarServidor"'), "en Historial no tiene que haber botón Guardar en el servidor");
+  assert.ok(!html.includes('id="guardarServidorStatus"'), "en Historial no tiene que haber línea de estado de guardado");
+  assert.ok(!html.includes("function guardarEnServidor(btn, statusEl)"), "la función del botón viejo de Historial tiene que estar quitada");
+  assert.ok(html.includes('id="btnDescargarRespaldo"'), "falta Descargar respaldo del historial");
+  assert.ok(html.includes('id="histImportFile"'), "falta Cargar respaldo");
   assert.ok(html.includes('id="ultimoGuardado"'), "falta la línea Último guardado");
   assert.ok(html.includes("Último guardado: todavía no se guardó en el servidor."), "la línea tiene que empezar diciendo que todavía no se guardó");
 });
@@ -738,18 +747,17 @@ function prepararGuardar(datosLocales, opciones) {
   assert.ok(inicioCapa !== -1 && finCapa > inicioCapa, "no se encontró la capa con servidor");
   vm.runInContext(html.slice(inicioCapa, finCapa), ctx, { filename: "capa-servidor.js" });
   // En la página real estos elementos existen siempre en el DOM.
-  ctx.document.getElementById("btnGuardarServidor");
-  ctx.document.getElementById("guardarServidorStatus");
   ctx.document.getElementById("ultimoGuardado");
-  ctx.document.getElementById("btnActualizarPagina");
-  ctx.document.getElementById("actualizarPaginaStatus");
-  ctx.document.getElementById("btnGuardarYActualizar");
-  ctx.document.getElementById("guardarYActualizarStatus");
+  ctx.document.getElementById("btnActualizarPaginaPie");
+  ctx.document.getElementById("actualizarPaginaPieStatus");
+  ctx.document.getElementById("btnGuardarYActualizarPie");
+  ctx.document.getElementById("guardarYActualizarPieStatus");
   ctx.document.getElementById("qrGuardado");
   ctx.document.getElementById("waGuardado");
-  const inicioGuardar = html.indexOf("/* ---------- Guardar en el servidor (manual)");
+  ctx.document.getElementById("actualizadoSolo");
+  const inicioGuardar = html.indexOf("/* Los botones generales viven SOLO al final de todo");
   const finGuardar = html.indexOf("/* Consulta del cliente:", inicioGuardar);
-  assert.ok(inicioGuardar !== -1 && finGuardar > inicioGuardar, "no se encontró el botón Guardar en el servidor");
+  assert.ok(inicioGuardar !== -1 && finGuardar > inicioGuardar, "no se encontraron los botones generales del final");
   vm.runInContext(html.slice(inicioGuardar, finGuardar), ctx, { filename: "guardar-servidor.js" });
   /* Simula que otro aparato guardó un estado nuevo en el servidor. */
   function ponerEstadoServidor(estado, version) {
@@ -772,20 +780,20 @@ function datosGuardar() {
   };
 }
 
-test("guardar exitoso muestra confirmación con fecha, hora y cantidades", async () => {
+test("guardar y actualizar desde el pie: exitoso muestra confirmación con fecha, hora y cantidades", async () => {
   const { ctx, elementos, llamadas } = prepararGuardar(datosGuardar());
   await esperar();
-  elementos.btnGuardarServidor.click();
+  elementos.btnGuardarYActualizarPie.click();
   await esperar();
   await esperar();
-  const texto = elementos.guardarServidorStatus.textContent;
-  assert.ok(texto.includes("Guardado en el servidor el"), "falta la confirmación: " + texto);
-  assert.match(texto, /Guardado en el servidor el \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:/, "la confirmación tiene que llevar fecha y hora");
+  const texto = elementos.guardarYActualizarPieStatus.textContent;
+  assert.ok(texto.includes("Guardado y actualizado el"), "falta la confirmación: " + texto);
+  assert.match(texto, /Guardado y actualizado el \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:/, "la confirmación tiene que llevar fecha y hora");
   assert.ok(texto.includes("2 códigos"), "faltan los códigos: " + texto);
   assert.ok(texto.includes("1 firma"), "faltan las firmas: " + texto);
   assert.ok(texto.includes("1 comprobante"), "faltan los comprobantes: " + texto);
   assert.ok(texto.includes("1 cliente"), "faltan los clientes: " + texto);
-  assert.equal(elementos.btnGuardarServidor.disabled, false, "el botón quedó deshabilitado");
+  assert.equal(elementos.btnGuardarYActualizarPie.disabled, false, "el botón quedó deshabilitado");
   assert.ok(elementos.ultimoGuardado.textContent.includes("Último guardado:"), "la línea Último guardado no se actualizó");
   assert.ok(elementos.ultimoGuardado.textContent.includes("2 códigos"), "la línea Último guardado no trae las cantidades");
   // Se mandó al servidor y después se verificó con GET.
@@ -797,32 +805,32 @@ test("guardar exitoso muestra confirmación con fecha, hora y cantidades", async
   assert.equal(ctx.configData.qrVersion, "v-qr-nuevo");
 });
 
-test("guardar con servidor caído muestra el error y no borra nada local", async () => {
+test("guardar y actualizar desde el pie: servidor caído muestra el error y no borra nada local", async () => {
   const { ctx, elementos } = prepararGuardar(datosGuardar(), { fallaPost: true });
   await esperar();
-  elementos.btnGuardarServidor.click();
+  elementos.btnGuardarYActualizarPie.click();
   await esperar();
   await esperar();
-  const texto = elementos.guardarServidorStatus.textContent;
-  assert.ok(texto.includes("No se pudo guardar en el servidor"), "falta el error claro: " + texto);
+  const texto = elementos.guardarYActualizarPieStatus.textContent;
+  assert.ok(texto.includes("No se pudo guardar y actualizar"), "falta el error claro: " + texto);
   assert.ok(texto.includes("no se borró nada"), "el error tiene que decir que nada se borró: " + texto);
-  assert.equal(elementos.btnGuardarServidor.disabled, false, "el botón quedó deshabilitado");
+  assert.equal(elementos.btnGuardarYActualizarPie.disabled, false, "el botón quedó deshabilitado");
   assert.ok(elementos.ultimoGuardado.textContent.includes("todavía no se guardó"), "la línea Último guardado cambió sin haber guardado");
   assert.deepEqual(Object.keys(ctx.codigosData).sort(), ["PB1-001", "PB1-002"]);
   assert.ok(ctx.histData.clientes["111"], "el cliente local se perdió");
   assert.equal(ctx.configData.qrVersion, "v-qr-nuevo", "el QR local se perdió");
 });
 
-test("guardar con verificación fallida muestra el error y no borra nada local", async () => {
+test("guardar y actualizar desde el pie: verificación fallida muestra el error y no borra nada local", async () => {
   const { ctx, elementos } = prepararGuardar(datosGuardar(), { fallaGet: true });
   await esperar();
-  elementos.btnGuardarServidor.click();
+  elementos.btnGuardarYActualizarPie.click();
   await esperar();
   await esperar();
-  const texto = elementos.guardarServidorStatus.textContent;
-  assert.ok(texto.includes("No se pudo guardar en el servidor"), "falta el error claro: " + texto);
+  const texto = elementos.guardarYActualizarPieStatus.textContent;
+  assert.ok(texto.includes("No se pudo guardar y actualizar"), "falta el error claro: " + texto);
   assert.ok(texto.includes("no se borró nada"), "el error tiene que decir que nada se borró: " + texto);
-  assert.equal(elementos.btnGuardarServidor.disabled, false, "el botón quedó deshabilitado");
+  assert.equal(elementos.btnGuardarYActualizarPie.disabled, false, "el botón quedó deshabilitado");
   assert.deepEqual(Object.keys(ctx.codigosData).sort(), ["PB1-001", "PB1-002"]);
   assert.ok(ctx.histData.clientes["111"], "el cliente local se perdió");
 });
@@ -847,110 +855,124 @@ test("al arrancar con fecha guardada, la línea muestra esa fecha y hora", async
   assert.ok(elementos.ultimoGuardado.textContent.includes("2 códigos"), "la línea no trae las cantidades del servidor");
 });
 
-// --- Botón general "Guardar en el servidor" al final de la página ------
-// Decisión de Yamal, 2026-12-08: un solo botón general, solo para el
-// dueño, al final de la página (junto al menú final del pie), para
-// cambiar cualquier cosa (QR, números, códigos, pagos) y al final
-// tocar un botón que lo manda todo al servidor y actualiza la página.
-// Reutiliza la misma función del botón de Historial.
+// --- Botones generales SOLO al final de la página (footer) -------------
+// Decisión de Yamal, 2026-12-08: los dos botones generales, solo para el
+// dueño, al final de todo (junto al menú final del pie), para cambiar
+// cualquier cosa (QR, números, códigos, pagos) y al final tocar un
+// botón que lo manda todo al servidor y actualiza la página. Nada de
+// botones en la sección Hoy ni en Historial.
 
-test("botón general al final de la página: solo dueño, dentro del footer junto al menú final", () => {
-  const iBtn = html.indexOf('id="btnGuardarServidorPie"');
-  assert.ok(iBtn !== -1, "no existe el botón general Guardar en el servidor del pie");
-  assert.ok(
-    html.includes('id="btnGuardarServidorPie">Guardar en el servidor</button>'),
-    "el botón del pie tiene que decir Guardar en el servidor"
-  );
-  const tag = html.slice(html.lastIndexOf("<button", iBtn), iBtn);
-  assert.ok(tag.includes("owner-only"), "el botón del pie tiene que ser solo para el dueño (owner-only)");
+test("botones generales: solo al final de la página, dentro del footer junto al menú final", () => {
   const iFooter = html.indexOf("<footer>");
   const iFootnav = html.indexOf('class="footnav"');
   const iCierreFooter = html.indexOf("</footer>", iFooter);
-  assert.ok(iFooter !== -1 && iBtn > iFooter && iBtn < iCierreFooter, "el botón general tiene que vivir dentro del <footer>");
-  assert.ok(iBtn > iFootnav, "el botón general tiene que estar junto al menú final (después del footnav)");
-  assert.ok(html.includes('id="guardarServidorPieStatus"'), "falta la línea de estado del botón general");
-  // El botón de Historial sigue existiendo, con la misma función.
-  assert.ok(html.includes('id="btnGuardarServidor"'), "el botón de Historial desapareció");
-  assert.ok(html.includes("function guardarEnServidor(btn, statusEl)"), "falta la función compartida de guardado");
-  assert.ok(html.includes('guardarEnServidor(btnGuardarServidorPie, guardarServidorPieStatus)'), "el botón del pie no usa la función compartida");
+  assert.ok(iFooter !== -1 && iCierreFooter > iFooter, "falta el footer");
+  const iAct = html.indexOf('id="btnActualizarPaginaPie"');
+  const iGua = html.indexOf('id="btnGuardarYActualizarPie"');
+  assert.ok(iAct !== -1, "no existe el botón Actualizar página del pie");
+  assert.ok(iGua !== -1, "no existe el botón Guardar en servidor y actualizar página del pie");
+  assert.ok(
+    html.includes('id="btnActualizarPaginaPie">Actualizar página</button>'),
+    "el botón del pie tiene que decir Actualizar página"
+  );
+  assert.ok(
+    html.includes('id="btnGuardarYActualizarPie">Guardar en servidor y actualizar página</button>'),
+    "el botón del pie tiene que decir Guardar en servidor y actualizar página"
+  );
+  [iAct, iGua].forEach((iBtn) => {
+    const tag = html.slice(html.lastIndexOf("<button", iBtn), iBtn);
+    assert.ok(tag.includes("owner-only"), "los botones del pie tienen que ser solo para el dueño (owner-only)");
+    assert.ok(iBtn > iFooter && iBtn < iCierreFooter, "los botones generales tienen que vivir dentro del <footer>");
+    assert.ok(iBtn > iFootnav, "los botones generales tienen que estar junto al menú final (después del footnav)");
+  });
+  assert.ok(html.includes('id="actualizarPaginaPieStatus"'), "falta la línea de estado de Actualizar página");
+  assert.ok(html.includes('id="guardarYActualizarPieStatus"'), "falta la línea de estado de Guardar y actualizar");
+  // Nada de botones generales en la sección Hoy ni en Historial.
+  const inicioHoy = html.indexOf('<section id="resumen-hoy" class="owner-only">');
+  const finHoy = html.indexOf("</section>", inicioHoy);
+  assert.ok(inicioHoy !== -1 && finHoy > inicioHoy, "falta la sección de resumen Hoy");
+  const secHoy = html.slice(inicioHoy, finHoy);
+  assert.ok(!secHoy.includes("<button"), "en la sección Hoy no tiene que haber botones");
+  assert.ok(secHoy.includes('id="resumenHoy"'), "falta el contenedor del resumen Hoy");
+  assert.ok(secHoy.includes('id="actualizadoSolo"'), "falta la línea de Actualizado solo");
+  assert.ok(!html.includes('id="btnGuardarServidor"'), "el botón de Historial tiene que estar quitado");
+  assert.ok(!html.includes('id="btnActualizarPagina">'), "el botón de arriba tiene que estar quitado");
+  assert.ok(!html.includes('id="btnGuardarYActualizar">'), "el botón de arriba tiene que estar quitado");
 });
 
-test("botón general del pie: guardar exitoso muestra confirmación y actualiza Último guardado", async () => {
+test("botón del pie Guardar y actualizar: guardar exitoso muestra confirmación y actualiza Último guardado", async () => {
   const { ctx, elementos, llamadas } = prepararGuardar(datosGuardar());
   await esperar();
-  elementos.btnGuardarServidorPie.click();
+  elementos.btnGuardarYActualizarPie.click();
   await esperar();
   await esperar();
-  const texto = elementos.guardarServidorPieStatus.textContent;
-  assert.ok(texto.includes("Guardado en el servidor el"), "falta la confirmación: " + texto);
-  assert.match(texto, /Guardado en el servidor el \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:/, "la confirmación tiene que llevar fecha y hora");
+  const texto = elementos.guardarYActualizarPieStatus.textContent;
+  assert.ok(texto.includes("Guardado y actualizado el"), "falta la confirmación: " + texto);
+  assert.match(texto, /Guardado y actualizado el \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:/, "la confirmación tiene que llevar fecha y hora");
   assert.ok(texto.includes("2 códigos"), "faltan los códigos: " + texto);
   assert.ok(texto.includes("1 firma"), "faltan las firmas: " + texto);
   assert.ok(texto.includes("1 comprobante"), "faltan los comprobantes: " + texto);
   assert.ok(texto.includes("1 cliente"), "faltan los clientes: " + texto);
-  assert.equal(elementos.btnGuardarServidorPie.disabled, false, "el botón quedó deshabilitado");
+  assert.equal(elementos.btnGuardarYActualizarPie.disabled, false, "el botón quedó deshabilitado");
   assert.ok(elementos.ultimoGuardado.textContent.includes("Último guardado:"), "la línea Último guardado no se actualizó");
   assert.ok(elementos.ultimoGuardado.textContent.includes("2 códigos"), "la línea Último guardado no trae las cantidades");
   assert.ok(llamadas.some((l) => l.metodo === "POST"), "no se hizo el POST al servidor");
   assert.ok(llamadas.some((l) => l.metodo === "GET" && l.url === "/api/estado"), "no se verificó con GET /api/estado");
-  // La línea del botón de Historial no se tocó: cada botón muestra su
-  // propio resultado.
-  assert.equal(elementos.guardarServidorStatus.textContent, "", "el estado del botón de Historial cambió sin tocarlo");
   // Nada local se perdió.
   assert.ok(ctx.codigosData["PB1-001"] && ctx.codigosData["PB1-002"]);
   assert.ok(ctx.histData.clientes["111"]);
   assert.equal(ctx.configData.qrVersion, "v-qr-nuevo");
 });
 
-test("botón general del pie: servidor caído muestra el error y no borra nada local", async () => {
+test("botón del pie Guardar y actualizar: servidor caído muestra el error y no borra nada local", async () => {
   const { ctx, elementos } = prepararGuardar(datosGuardar(), { fallaPost: true });
   await esperar();
-  elementos.btnGuardarServidorPie.click();
+  elementos.btnGuardarYActualizarPie.click();
   await esperar();
   await esperar();
-  const texto = elementos.guardarServidorPieStatus.textContent;
-  assert.ok(texto.includes("No se pudo guardar en el servidor"), "falta el error claro: " + texto);
+  const texto = elementos.guardarYActualizarPieStatus.textContent;
+  assert.ok(texto.includes("No se pudo guardar y actualizar"), "falta el error claro: " + texto);
   assert.ok(texto.includes("no se borró nada"), "el error tiene que decir que nada se borró: " + texto);
-  assert.equal(elementos.btnGuardarServidorPie.disabled, false, "el botón quedó deshabilitado");
+  assert.equal(elementos.btnGuardarYActualizarPie.disabled, false, "el botón quedó deshabilitado");
   assert.ok(elementos.ultimoGuardado.textContent.includes("todavía no se guardó"), "la línea Último guardado cambió sin haber guardado");
   assert.deepEqual(Object.keys(ctx.codigosData).sort(), ["PB1-001", "PB1-002"]);
   assert.ok(ctx.histData.clientes["111"], "el cliente local se perdió");
   assert.equal(ctx.configData.qrVersion, "v-qr-nuevo", "el QR local se perdió");
 });
 
-/* ===== Botones generales de arriba: Actualizar página y Guardar en
-   servidor y actualizar página (solo dueño, al comienzo de la página) ===== */
+/* ===== Botones generales del final: Actualizar página y Guardar en
+   servidor y actualizar página (solo dueño, al final de la página) ===== */
 
-test("botones de arriba: al comienzo, solo dueño, con confirmación", () => {
+test("botones del final: la sección Hoy queda solo con información, sin botones", () => {
   const inicioBanner = html.indexOf('<div class="owner-banner"');
   const inicioSeccion = html.indexOf('<section id="resumen-hoy" class="owner-only">');
   const inicioMain = html.indexOf("<main>");
   assert.ok(inicioBanner !== -1, "falta el banner del dueño");
-  assert.ok(inicioSeccion !== -1, "falta la sección de resumen Hoy con los botones de arriba");
+  assert.ok(inicioSeccion !== -1, "falta la sección de resumen Hoy");
   assert.ok(inicioSeccion > inicioBanner, "la sección Hoy tiene que ir después del banner del dueño");
   assert.ok(inicioMain !== -1 && inicioSeccion < inicioMain, "la sección Hoy tiene que ir al comienzo, antes del contenido principal");
   const seccion = html.slice(inicioSeccion, inicioMain);
-  assert.ok(seccion.includes('id="btnActualizarPagina"'), "falta el botón Actualizar página");
-  assert.ok(seccion.includes(">Actualizar página<"), "el botón tiene que decir Actualizar página");
-  assert.ok(seccion.includes('id="btnGuardarYActualizar"'), "falta el botón Guardar en servidor y actualizar página");
-  assert.ok(seccion.includes(">Guardar en servidor y actualizar página<"), "el botón tiene que decir Guardar en servidor y actualizar página");
-  assert.ok(seccion.includes('id="actualizarPaginaStatus"'), "falta la línea de estado de Actualizar página");
-  assert.ok(seccion.includes('id="guardarYActualizarStatus"'), "falta la línea de estado de Guardar y actualizar");
+  assert.ok(!seccion.includes("<button"), "en la sección Hoy no tiene que haber botones: solo información");
   assert.ok(seccion.includes('id="resumenHoy"'), "falta el contenedor del resumen Hoy");
-  assert.ok(html.includes('id="btnGuardarServidorPie"'), "el botón general del final (footer) tiene que seguir estando");
+  assert.ok(seccion.includes('id="actualizadoSolo"'), "falta la línea de Actualizado solo");
+  // Los botones viven en el footer y usan las mismas funciones.
+  assert.ok(html.includes('id="btnActualizarPaginaPie"'), "falta el botón Actualizar página del pie");
+  assert.ok(html.includes('id="btnGuardarYActualizarPie"'), "falta el botón Guardar en servidor y actualizar página del pie");
+  assert.ok(html.includes("actualizarDesdeServidor(btnActualizarPaginaPie, actualizarPaginaPieStatus)"), "el botón Actualizar del pie no usa la función de actualizar");
+  assert.ok(html.includes("guardarYActualizar(btnGuardarYActualizarPie, guardarYActualizarPieStatus)"), "el botón Guardar y actualizar del pie no usa la función de guardar y actualizar");
 });
 
 test("actualizar página: ya al día, confirma con fecha y hora sin tocar nada", async () => {
   const { ctx, elementos, llamadas } = prepararGuardar(datosGuardar());
   await esperar();
-  elementos.btnActualizarPagina.click();
+  elementos.btnActualizarPaginaPie.click();
   await esperar();
   await esperar();
-  const texto = elementos.actualizarPaginaStatus.textContent;
+  const texto = elementos.actualizarPaginaPieStatus.textContent;
   assert.ok(texto.includes("Página actualizada el"), "falta la confirmación: " + texto);
   assert.match(texto, /Página actualizada el \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}/, "la confirmación tiene que llevar fecha y hora");
   assert.ok(texto.includes("ya tenías lo último"), "tiene que decir que ya tenía lo último: " + texto);
-  assert.equal(elementos.btnActualizarPagina.disabled, false, "el botón tiene que quedar habilitado");
+  assert.equal(elementos.btnActualizarPaginaPie.disabled, false, "el botón tiene que quedar habilitado");
   assert.deepEqual(Object.keys(ctx.codigosData).sort(), ["PB1-001", "PB1-002"], "no se tenía que tocar nada local");
   assert.ok(llamadas.some((l) => l.metodo === "GET"), "tiene que pedir el estado con GET");
 });
@@ -971,10 +993,10 @@ test("actualizar página: versión más nueva del servidor se aplica", async () 
     historial: { clientes: {} },
     config: { whatsapp: [], qrVersion: "", qrVence: "", actualizadoEn: "" },
   }, 2);
-  elementos.btnActualizarPagina.click();
+  elementos.btnActualizarPaginaPie.click();
   await esperar();
   await esperar();
-  const texto = elementos.actualizarPaginaStatus.textContent;
+  const texto = elementos.actualizarPaginaPieStatus.textContent;
   assert.ok(texto.includes("Página actualizada el"), "falta la confirmación: " + texto);
   assert.match(texto, /Página actualizada el \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}/, "la confirmación tiene que llevar fecha y hora");
   assert.ok(!texto.includes("ya tenías lo último"), "había una versión nueva, no tenía que decir que ya tenía lo último: " + texto);
@@ -986,37 +1008,37 @@ test("actualizar página: servidor vacío no borra nada local", async () => {
   const { ctx, elementos, ponerEstadoServidor } = prepararGuardar(datosGuardar());
   await esperar();
   ponerEstadoServidor(estadoVacioServidor(), 0);
-  elementos.btnActualizarPagina.click();
+  elementos.btnActualizarPaginaPie.click();
   await esperar();
   await esperar();
-  const texto = elementos.actualizarPaginaStatus.textContent;
+  const texto = elementos.actualizarPaginaPieStatus.textContent;
   assert.ok(texto.includes("El servidor todavía no tiene datos"), "tiene que avisar que el servidor no tiene datos: " + texto);
   assert.ok(texto.includes("no se borró nada"), "tiene que decir que no se borró nada: " + texto);
   assert.deepEqual(Object.keys(ctx.codigosData).sort(), ["PB1-001", "PB1-002"], "un estado vacío del servidor no puede borrar lo local");
   assert.ok(ctx.histData.clientes["111"], "el cliente local se perdió");
-  assert.equal(elementos.btnActualizarPagina.disabled, false, "el botón tiene que quedar habilitado");
+  assert.equal(elementos.btnActualizarPaginaPie.disabled, false, "el botón tiene que quedar habilitado");
 });
 
 test("actualizar página: GET caído muestra el error sin borrar nada", async () => {
   const { ctx, elementos } = prepararGuardar(datosGuardar(), { fallaGet: true });
   await esperar();
-  elementos.btnActualizarPagina.click();
+  elementos.btnActualizarPaginaPie.click();
   await esperar();
   await esperar();
-  const texto = elementos.actualizarPaginaStatus.textContent;
+  const texto = elementos.actualizarPaginaPieStatus.textContent;
   assert.ok(texto.includes("No se pudo actualizar la página"), "falta el error en claro: " + texto);
   assert.ok(texto.includes("no se borró nada"), "el error tiene que decir que no se borró nada: " + texto);
   assert.deepEqual(Object.keys(ctx.codigosData).sort(), ["PB1-001", "PB1-002"], "nada local se tenía que perder");
-  assert.equal(elementos.btnActualizarPagina.disabled, false, "el botón tiene que quedar habilitado");
+  assert.equal(elementos.btnActualizarPaginaPie.disabled, false, "el botón tiene que quedar habilitado");
 });
 
 test("guardar y actualizar: envía lo local, verifica y confirma con fecha y hora", async () => {
   const { ctx, elementos, llamadas } = prepararGuardar(datosGuardar());
   await esperar();
-  elementos.btnGuardarYActualizar.click();
+  elementos.btnGuardarYActualizarPie.click();
   await esperar();
   await esperar();
-  const texto = elementos.guardarYActualizarStatus.textContent;
+  const texto = elementos.guardarYActualizarPieStatus.textContent;
   assert.ok(texto.includes("Guardado y actualizado el"), "falta la confirmación: " + texto);
   assert.match(texto, /Guardado y actualizado el \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:/, "la confirmación tiene que llevar fecha y hora");
   assert.ok(texto.includes("2 códigos"), "faltan los códigos: " + texto);
@@ -1027,25 +1049,25 @@ test("guardar y actualizar: envía lo local, verifica y confirma con fecha y hor
   assert.ok(llamadas.some((l) => l.metodo === "GET"), "después tiene que verificar con GET");
   assert.ok(elementos.ultimoGuardado.textContent.includes("Último guardado: "), "la línea Último guardado tiene que actualizarse");
   assert.ok(!elementos.ultimoGuardado.textContent.includes("todavía no se guardó"), "la línea Último guardado tiene que mostrar la fecha");
-  assert.equal(elementos.btnGuardarYActualizar.disabled, false, "el botón tiene que quedar habilitado");
+  assert.equal(elementos.btnGuardarYActualizarPie.disabled, false, "el botón tiene que quedar habilitado");
   assert.deepEqual(Object.keys(ctx.codigosData).sort(), ["PB1-001", "PB1-002"], "nada local se tenía que perder");
 });
 
 test("guardar y actualizar: POST caído muestra el error sin borrar nada", async () => {
   const { ctx, elementos } = prepararGuardar(datosGuardar(), { fallaPost: true });
   await esperar();
-  elementos.btnGuardarYActualizar.click();
+  elementos.btnGuardarYActualizarPie.click();
   await esperar();
   await esperar();
-  const texto = elementos.guardarYActualizarStatus.textContent;
+  const texto = elementos.guardarYActualizarPieStatus.textContent;
   assert.ok(texto.includes("No se pudo guardar y actualizar"), "falta el error en claro: " + texto);
   assert.ok(texto.includes("no se borró nada"), "el error tiene que decir que no se borró nada: " + texto);
   assert.deepEqual(Object.keys(ctx.codigosData).sort(), ["PB1-001", "PB1-002"], "nada local se tenía que perder");
   assert.ok(ctx.histData.clientes["111"], "el cliente local se perdió");
-  assert.equal(elementos.btnGuardarYActualizar.disabled, false, "el botón tiene que quedar habilitado");
+  assert.equal(elementos.btnGuardarYActualizarPie.disabled, false, "el botón tiene que quedar habilitado");
 });
 
-/* ===== "Guardado ✓" junto al QR y al WhatsApp ===== */
+/* ===== "Guardado en el servidor ✓" junto al QR y al WhatsApp ===== */
 
 test("Guardado con fecha y hora junto al QR y al WhatsApp", () => {
   const inicioQr = html.indexOf('<details class="qr-admin owner-only" id="qrAdmin">');
@@ -1064,22 +1086,130 @@ test("al sincronizar con el servidor, QR y WhatsApp muestran Guardado con fecha 
   await esperar();
   const textoQr = elementos.qrGuardado.textContent;
   const textoWa = elementos.waGuardado.textContent;
-  assert.ok(textoQr.includes("Guardado ✓"), "junto al QR tiene que decir Guardado: " + textoQr);
-  assert.match(textoQr, /Guardado ✓ \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}/, "junto al QR tiene que llevar fecha y hora: " + textoQr);
-  assert.ok(textoWa.includes("Guardado ✓"), "junto al WhatsApp tiene que decir Guardado: " + textoWa);
-  assert.match(textoWa, /Guardado ✓ \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}/, "junto al WhatsApp tiene que llevar fecha y hora: " + textoWa);
+  assert.ok(textoQr.includes("Guardado en el servidor ✓"), "junto al QR tiene que decir Guardado: " + textoQr);
+  assert.match(textoQr, /Guardado en el servidor ✓ \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}/, "junto al QR tiene que llevar fecha y hora: " + textoQr);
+  assert.ok(textoWa.includes("Guardado en el servidor ✓"), "junto al WhatsApp tiene que decir Guardado: " + textoWa);
+  assert.match(textoWa, /Guardado en el servidor ✓ \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}/, "junto al WhatsApp tiene que llevar fecha y hora: " + textoWa);
 });
 
 test("al guardar a mano, QR y WhatsApp muestran Guardado con la fecha del guardado", async () => {
   const { elementos } = prepararGuardar(datosGuardar());
   await esperar();
-  elementos.btnGuardarServidorPie.click();
+  elementos.btnGuardarYActualizarPie.click();
   await esperar();
   await esperar();
   const textoQr = elementos.qrGuardado.textContent;
   const textoWa = elementos.waGuardado.textContent;
-  assert.ok(textoQr.includes("Guardado ✓"), "junto al QR tiene que decir Guardado: " + textoQr);
-  assert.match(textoQr, /Guardado ✓ \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}/, "junto al QR tiene que llevar fecha y hora: " + textoQr);
-  assert.ok(textoWa.includes("Guardado ✓"), "junto al WhatsApp tiene que decir Guardado: " + textoWa);
-  assert.match(textoWa, /Guardado ✓ \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}/, "junto al WhatsApp tiene que llevar fecha y hora: " + textoWa);
+  assert.ok(textoQr.includes("Guardado en el servidor ✓"), "junto al QR tiene que decir Guardado: " + textoQr);
+  assert.match(textoQr, /Guardado en el servidor ✓ \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}/, "junto al QR tiene que llevar fecha y hora: " + textoQr);
+  assert.ok(textoWa.includes("Guardado en el servidor ✓"), "junto al WhatsApp tiene que decir Guardado: " + textoWa);
+  assert.match(textoWa, /Guardado en el servidor ✓ \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}/, "junto al WhatsApp tiene que llevar fecha y hora: " + textoWa);
+});
+
+/* ===== La página se actualiza sola (sondeo) =============================
+   Decisión de Yamal, 2026-12-08: la página se tiene que actualizar
+   solita, sin apretar "Actualizar página". El sondeo de los 30 segundos
+   trae lo último del servidor y lo aplica, y arriba, en el resumen Hoy,
+   se ve "Actualizado solo: fecha y hora". */
+
+test("la página se actualiza sola: el sondeo aplica la versión nueva sin tocar ningún botón", async () => {
+  const { ctx, elementos, intervalos, ponerRespuestaGet } = prepararCapa({
+    codigos: { "PB1-001": codigo("Ana", "111", 1000, 6, "regular") },
+  });
+  await esperar();
+  ponerRespuestaGet({
+    ok: true,
+    version: 2,
+    codigos: {
+      "PB1-001": codigo("Ana", "111", 1000, 6, "regular"),
+      "PB1-009": codigo("Luis", "999", 700, 3, "malo"),
+    },
+    firmas: {},
+    firmasEventos: {},
+    comprobantes: { items: [] },
+    historial: { clientes: {} },
+    config: { whatsapp: [], qrVersion: "", qrVence: "", actualizadoEn: "" },
+  });
+  intervalos[0](); // sondeo de los 30 segundos, sin tocar ningún botón
+  await esperar();
+  assert.ok(ctx.codigosData["PB1-009"], "el sondeo no aplicó el estado más nuevo");
+  assert.equal(ctx.PB_SERVIDOR.version, 2);
+  const texto = elementos.actualizadoSolo.textContent;
+  assert.ok(texto.includes("Actualizado solo:"), "falta la línea de Actualizado solo: " + texto);
+  assert.match(texto, /Actualizado solo: \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}/, "la línea tiene que llevar fecha y hora: " + texto);
+  assert.ok(texto.includes("se aplicaron cambios del servidor"), "tiene que decir que se aplicaron cambios: " + texto);
+});
+
+test("la página se actualiza sola: sin cambios nuevos, la hora se actualiza igual", async () => {
+  const { ctx, elementos, intervalos, ponerRespuestaGet } = prepararCapa({
+    codigos: { "PB1-001": codigo("Ana", "111", 1000, 6, "regular") },
+  });
+  await esperar();
+  const antes = elementos.actualizadoSolo.textContent;
+  assert.match(antes, /Actualizado solo: \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}/, "al arrancar ya tiene que haber una hora: " + antes);
+  ponerRespuestaGet({
+    ok: true,
+    version: 1,
+    codigos: { "PB1-001": codigo("Ana", "111", 1000, 6, "regular") },
+    firmas: {},
+    firmasEventos: {},
+    comprobantes: { items: [] },
+    historial: { clientes: {} },
+    config: { whatsapp: [], qrVersion: "", qrVence: "", actualizadoEn: "" },
+  });
+  intervalos[0]();
+  await esperar();
+  assert.ok(ctx.codigosData["PB1-001"], "el sondeo sin cambios no tenía que tocar nada");
+  const texto = elementos.actualizadoSolo.textContent;
+  assert.match(texto, /Actualizado solo: \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}/, "la línea tiene que seguir con fecha y hora: " + texto);
+  assert.ok(!texto.includes("se aplicaron cambios"), "sin cambios nuevos no tiene que decir que se aplicaron: " + texto);
+});
+
+test("la página se actualiza sola: sin conexión, la línea no miente", async () => {
+  const { ctx, elementos, intervalos } = prepararCapa({
+    codigos: { "PB1-001": codigo("Ana", "111", 1000, 6, "regular") },
+  });
+  await esperar();
+  const antes = elementos.actualizadoSolo.textContent;
+  assert.match(antes, /Actualizado solo: \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}/, "al arrancar ya tiene que haber una hora: " + antes);
+  // GET caído: el sondeo falla y la línea queda con la última hora buena.
+  ctx.fetch = async (url, opts) => {
+    const metodo = (opts && opts.method) || "GET";
+    if (metodo === "GET") throw new Error("no hay conexión con el servidor");
+    return { ok: true, json: async () => ({ ok: true, version: 1, codigos: {}, firmas: {}, firmasEventos: {}, comprobantes: { items: [] }, historial: { clientes: {} }, config: { whatsapp: [], qrVersion: "", qrVence: "", actualizadoEn: "" } }) };
+  };
+  intervalos[0]();
+  await esperar();
+  assert.equal(elementos.actualizadoSolo.textContent, antes, "la línea cambió aunque el sondeo falló");
+  assert.ok(ctx.codigosData["PB1-001"], "el código local se perdió con el sondeo fallido");
+});
+
+/* ===== El solId no se pierde al importar un respaldo =================
+   Decisión de Yamal, 2026-12-08: las fotos de la solicitud quedan
+   ligadas al código por su SOL-XXXXXX. Si el respaldo que se carga trae
+   el solId vacío, el solId que ya tenía el código no se tiene que
+   borrar, porque si no las fotos quedan huérfanas. */
+
+test("la fusión de respaldo no borra el solId local cuando el respaldo trae vacío", () => {
+  const { ctx } = prepararRespaldo();
+  ctx.localFusion = {
+    "PB1-003": Object.assign(codigo("Kevin Alejandro Vaca Balcazar", "11398002", 700, 3, "malo", "firmado", "2026-12-08"), { solId: "SOL-SB7U9F" }),
+  };
+  ctx.archivoFusion = {
+    "PB1-003": Object.assign(codigo("Kevin Alejandro Vaca Balcazar", "11398002", 700, 3, "malo", "firmado", "2026-12-08"), { solId: "" }),
+  };
+  const fusionado = vm.runInContext("pbFusionarRespaldoCodigos(localFusion, archivoFusion);", ctx);
+  assert.equal(fusionado.codigos["PB1-003"].solId, "SOL-SB7U9F", "el solId local se borró al importar un respaldo con solId vacío");
+});
+
+test("la fusión de respaldo trae el solId del archivo cuando el local no lo tiene", () => {
+  const { ctx } = prepararRespaldo();
+  ctx.localFusion = {
+    "PB1-003": Object.assign(codigo("Kevin Alejandro Vaca Balcazar", "11398002", 700, 3, "malo", "firmado", "2026-12-08"), { solId: "" }),
+  };
+  ctx.archivoFusion = {
+    "PB1-003": Object.assign(codigo("Kevin Alejandro Vaca Balcazar", "11398002", 700, 3, "malo", "firmado", "2026-12-08"), { solId: "SOL-SB7U9F" }),
+  };
+  const fusionado = vm.runInContext("pbFusionarRespaldoCodigos(localFusion, archivoFusion);", ctx);
+  assert.equal(fusionado.codigos["PB1-003"].solId, "SOL-SB7U9F", "el solId del archivo no quedó en el código");
 });
