@@ -730,12 +730,21 @@ body.owner-mode .owner-banner{display:flex !important}
             </div>
           </fieldset>
         </div>
+        <div class="f full"><label for="f-primera-vez">¿Es tu primera vez pidiendo un préstamo con Préstamos Balas? *</label>
+          <select id="f-primera-vez" name="primera-vez" required>
+            <option value="">Elegí una opción…</option>
+            <option value="si">Sí, es mi primera vez</option>
+            <option value="no">No, ya pedí un préstamo antes</option>
+          </select>
+          <p class="hint">Si es tu primera vez, tu préstamo es de hasta Bs 700, máximo 3 meses y con garante sí o sí.</p>
+        </div>
         <div class="f full"><label for="f-tiene-garante">¿Tu solicitud lleva garante?</label>
           <select id="f-tiene-garante" name="tiene-garante">
             <option value="no">No tengo garante</option>
             <option value="si">Sí, tengo garante</option>
           </select>
-          <p class="hint">El garante se pide en el nivel Malo y en montos con garantía. Si tenés garante, él también tiene que identificarse con su carnet y una foto actual.</p>
+          <p class="hint">El garante es obligatorio si es tu primera vez (tu primer préstamo es de hasta Bs 700, máximo 3 meses y con garante) y en el nivel Malo. Si tenés garante, él también tiene que identificarse con su carnet y una foto actual.</p>
+          <p class="hint" id="garanteEstado" aria-live="polite" style="margin-top:10px"></p>
         </div>
         <div class="f full" id="garanteBloque" hidden>
           <fieldset class="docs-box">
@@ -2110,6 +2119,48 @@ body.owner-mode .owner-banner{display:flex !important}
     if (bloqueGarante) bloqueGarante.hidden = !tieneGarante();
   });
 
+  /* Garante obligatorio en la primera vez (decisión de Yamal,
+     2026-12-08): el primer préstamo es de hasta Bs 700, máximo
+     3 meses y con garante. Si la solicitud llega sin garante, la
+     aprobación se traba; por eso el garante se pide YA en la
+     solicitud, antes de enviarla. */
+  var MENSAJE_GARANTE_PRIMERA_VEZ = "Como es tu primera vez, necesitás un garante sí o sí: tu primer préstamo es de hasta Bs 700, máximo 3 meses y con garante.";
+  /* Errores del garante para la primera vez: [] si está todo bien.
+     primeraVez: "si" | "no" | "" (sin responder). garante: nombre y
+     celular del garante. fotoGarante: true si se eligió la foto
+     actual del garante. */
+  function erroresGarantePrimeraVez(primeraVez, garante, fotoGarante){
+    if (!primeraVez) return ["Elegí si es tu primera vez pidiendo un préstamo con Préstamos Balas."];
+    if (primeraVez !== "si") return [];
+    if (!garante) return [MENSAJE_GARANTE_PRIMERA_VEZ];
+    if (!fotoGarante) return [MENSAJE_GARANTE_PRIMERA_VEZ + " Falta la foto actual de tu garante: subila para poder armar tu solicitud."];
+    return [];
+  }
+  var selPrimeraVez = document.getElementById("f-primera-vez");
+  var garanteEstado = document.getElementById("garanteEstado");
+  function mostrarGaranteEstado(msg){
+    if (!garanteEstado) return;
+    garanteEstado.textContent = msg || "";
+    garanteEstado.style.color = msg ? "#b42318" : "";
+    garanteEstado.style.fontWeight = msg ? "700" : "";
+  }
+  /* Si es primera vez, el garante queda fijo en "sí" y no se puede
+     cambiar; el bloque de datos del garante se muestra solo. Si no
+     es primera vez, el garante vuelve a ser opcional, como antes. */
+  function actualizarPrimeraVez(){
+    if (!selPrimeraVez) return;
+    if (selPrimeraVez.value === "si"){
+      if (selGarante){ selGarante.value = "si"; selGarante.disabled = true; }
+      if (bloqueGarante) bloqueGarante.hidden = false;
+      mostrarGaranteEstado(MENSAJE_GARANTE_PRIMERA_VEZ);
+    } else {
+      if (selGarante) selGarante.disabled = false;
+      if (bloqueGarante) bloqueGarante.hidden = !tieneGarante();
+      mostrarGaranteEstado("");
+    }
+  }
+  if (selPrimeraVez) selPrimeraVez.addEventListener("change", actualizarPrimeraVez);
+
   /* Etapa de crédito y préstamo vigente del cliente que está llenando
      la solicitud: se muestra en vivo debajo del carnet, para que sepa
      su tope antes de armarla. */
@@ -2174,6 +2225,20 @@ body.owner-mode .owner-banner{display:flex !important}
       }
       return;
     }
+    /* Garante obligatorio en la primera vez: sin garante, la
+       solicitud no se arma (ni se envía por WhatsApp, ni se copia,
+       ni se descarga). La validación de la aprobación (tramo 1
+       exige garante) queda como red de seguridad, sin tocar. */
+    var primeraVezVal = selPrimeraVez ? selPrimeraVez.value : "";
+    var errsGarante = erroresGarantePrimeraVez(primeraVezVal, val("f-garante"), !!fotosCargadas.gFoto);
+    if (errsGarante.length){
+      summary.classList.remove("show");
+      mostrarGaranteEstado(errsGarante.join(" "));
+      var focoGar = document.getElementById(!primeraVezVal ? "f-primera-vez" : "f-garante");
+      if (focoGar) focoGar.scrollIntoView({behavior:"smooth", block:"center"});
+      return;
+    }
+    if (primeraVezVal === "si") mostrarGaranteEstado(MENSAJE_GARANTE_PRIMERA_VEZ);
     /* Reglas de crédito: un solo préstamo vigente por persona y el tope
        de su etapa (primera vez Bs 700). Si no se cumplen, la solicitud
        no se arma y se le dice por qué. */
@@ -2215,6 +2280,7 @@ body.owner-mode .owner-banner{display:flex !important}
       "Número de cuenta para el depósito: " + (depCuenta || "—"),
       "Titular de la cuenta para el depósito: " + (val("f-dep-titular") || "—"),
       "QR para el depósito: " + (fotosSubidas.depQr ? "cargado y enviado a Préstamos Balas" : (fotosCargadas.depQr ? "cargado (" + fotosCargadas.depQr + ") — lo adjunto en este mismo chat" : "sin cargar")),
+      "Primera vez pidiendo un préstamo: " + (primeraVezVal === "si" ? "Sí" : "No"),
       "Garante: " + (val("f-garante") || "—"),
       "Motivo del préstamo: " + (val("f-mensaje") || "—")
     ];
