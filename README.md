@@ -198,6 +198,31 @@ veía en ningún lado. Ahora la página las sube solas al servidor:
   5,5% → interés 2,34% + cargos 3,16%. La tasa queda guardada en el
   registro (`ti`/`tc`); si un préstamo viejo no la tiene, se usa la
   tasa de su nivel, como antes.
+- **Tramo aprobado en el formulario de Aprobación (2026-12-08):** el
+  desplegable "Nivel aprobado" pasó a ser "Tramo aprobado" y muestra
+  los tres tramos, igual que los cuadritos de la calculadora:
+  "Crédito nuevo / Crédito malo — Bs 1 a 700 — 8% mensual",
+  "Bs 701 a 2.500 — 7% mensual" y "Bs 2.501 a 5.000 — 5,5%
+  mensual". Al elegir un tramo, el monto aprobado salta a su tope
+  (700 / 2.500 / 5.000); si el monto cambia a mano, el tramo sigue
+  al monto. **El tramo implica el nivel 1:1** (`pbNivelDeTramo`):
+  tramo 1 → Malo, tramo 2 → Regular, tramo 3 → Bueno. El nivel se
+  sigue guardando en el registro (`nv`) y se muestra en la planilla,
+  el historial y el mensaje de WhatsApp, como antes. Las reglas del
+  nivel siguen vivas en la validación (`erroresDeTramo`, que
+  reemplaza a `erroresDeNivel` en la aprobación): en el tramo 1 el
+  garante es obligatorio y el plazo máximo es de 3 meses. El tope
+  de Malo en `PERFILES` pasó de Bs 1.000 a Bs 700 (el tope del tramo
+  1); sus tasas no se tocan y `PERFILES` sigue siendo el fallback de
+  tasa para préstamos viejos sin `ti`/`tc`. La tarjeta Malo de la
+  sección Niveles y el desplegable de nivel del historial también
+  dicen Bs 700. El desplegable de nivel del historial (`hp-nivel`)
+  sigue registrando el nivel (`nv`) de un plan cargado a mano.
+  Consecuencia a tener en cuenta: un cliente nuevo que pide Bs 700
+  queda en nivel Malo (antes quedaba en Regular / Nuevo), así que
+  su primer préstamo exige garante y dura como máximo 3 meses; eso
+  es lo que Yamal pidió al llamar al tramo 1 "Crédito nuevo /
+  Crédito malo". Tests: `test/aprobacion-tramos.test.js`.
 - **Un solo préstamo vigente por persona.** Con un préstamo activo
   (saldo restante mayor a cero, no anulado ni cancelado) no se puede
   abrir otro, ni con el mismo carnet ni con la misma cuenta de
@@ -286,7 +311,7 @@ página los muestra a todos automáticamente:
 ```bash
 cd servidor-sqlite
 npm install
-npm test        # 90 pruebas: fusión, enlace del dominio, API, fotos de la solicitud, reglas de crédito, tramos de tasa, aviso de firma y persistencia SQLite
+npm test        # 130 pruebas: fusión, enlace del dominio, API, fotos de la solicitud, reglas de crédito, tramos de tasa, aviso de firma, vista de cliente, tramos en la calculadora y en la aprobación, y persistencia SQLite
 npm start       # sirve en http://localhost:3000, base en datos/
 ```
 
