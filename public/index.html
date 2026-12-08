@@ -2490,7 +2490,8 @@ body.owner-mode .owner-banner{display:flex !important}
       PB_INK = [0.086, 0.137, 0.239], PB_MUTED = [0.380, 0.420, 0.510],
       PB_CREAM = [0.976, 0.937, 0.824], PB_CREAM2 = [0.992, 0.973, 0.898],
       PB_LIGHT = [0.949, 0.957, 0.973], PB_ROWALT = [0.984, 0.965, 0.890],
-      PB_LINE = [0.780, 0.760, 0.660], PB_GREEN = [0.102, 0.498, 0.294];
+      PB_LINE = [0.780, 0.760, 0.660], PB_GREEN = [0.102, 0.498, 0.294],
+      PB_ALERT = [0.620, 0.140, 0.120];
   function pbCol(c){ return c[0].toFixed(3) + " " + c[1].toFixed(3) + " " + c[2].toFixed(3); }
   var PB_ANCHOS = { " ":278, "!":278, "\"":355, "#":556, "$":556, "%":889, "&":667, "'":222, "(":333, ")":333, "*":389, "+":584, ",":278, "-":333, ".":278, "/":278, ":":278, ";":278, "<":584, "=":584, ">":584, "?":556, "@":1015, "[":278, "\\":278, "]":278, "^":469, "_":556, "`":222, "{":334, "|":260, "}":334, "~":584, "¡":333, "¢":556, "£":556, "¥":556, "§":556, "©":737, "ª":370, "«":556, "®":737, "°":400, "±":584, "µ":556, "¶":537, "·":278, "º":365, "»":556, "¿":611, "Æ":1000, "Ð":722, "×":584, "Ø":778, "Þ":667, "ß":611, "æ":889, "ð":556, "÷":584, "ø":611, "þ":556 };
   /* Anchos de Helvetica-Bold: varias letras en negrita son más anchas que
@@ -2998,6 +2999,26 @@ body.owner-mode .owner-banner{display:flex !important}
     doc.addY(21);
     doc.line(M, doc.getY(), M + CW, 1.4, PB_GOLD);
     doc.addY(10);
+    /* Cuadro de aviso de firma, decisión de Yamal 2026-12-08: los
+       clientes descargaban la planilla y creían que con eso ya habían
+       firmado, sin volver al link. Por eso la planilla lleva este
+       cuadro GRANDE arriba de todo, lo primero que se ve al abrir el
+       PDF. Solo en la planilla sin firmar: la planilla firmada ya
+       trae su banda «FIRMADA POR EL CLIENTE» y este aviso sería
+       falso ahí. (El «⚠» del aviso no se pone: el PDF usa WinAnsi y
+       ese símbolo saldría como «?»; el título en rojo dice lo mismo.) */
+    if (!firmadaEl){
+      var avisoFirmaTxt = "Esto todavía NO está firmado. Para firmar: abrí el enlace que te llegó por WhatsApp y tocá ACEPTAR Y FIRMAR.";
+      var avisoFirmaLines = pbWrapText(avisoFirmaTxt, CW - 20, 10, false);
+      var avisoFirmaH = 24 + avisoFirmaLines.length * 13 + 10;
+      doc.ensure(avisoFirmaH + 8);
+      var avisoFirmaY = doc.getY();
+      doc.rect(M, avisoFirmaY, CW, avisoFirmaH, PB_CREAM2, PB_GOLD, 1);
+      doc.text("¡ATENCIÓN!", M + 10, avisoFirmaY + 6, { s: 11, b: 1, c: PB_ALERT });
+      var avisoFirmaLy = avisoFirmaY + 24;
+      avisoFirmaLines.forEach(function(ln){ doc.textSegs(ln, M + 10, avisoFirmaLy, { s: 10, c: PB_INK }); avisoFirmaLy += 13; });
+      doc.setY(avisoFirmaY + avisoFirmaH + 10);
+    }
     /* Dos cuadros: datos del préstamo | detalle de cargos */
     var entradas = [
       [{ t: "Cliente: ", b: 1 }, { t: datos.n }],
@@ -3392,7 +3413,7 @@ body.owner-mode .owner-banner{display:flex !important}
     cont.innerHTML = claves.map(function(k){
       var r = codigosData[k];
       var tag = r.estado === "firmado" ? '<span class="tag tag-ok">Firmado' + (r.firmado ? " · " + fechaBonita(r.firmado) : "") + "</span>"
-        : (r.estado === "anulado" ? '<span class="tag tag-late">Anulado</span>' : '<span class="tag tag-pend">Emitido · sin firmar</span>');
+        : (r.estado === "anulado" ? '<span class="tag tag-late">Anulado</span>' : '<span class="tag tag-pend">' + esc(textoEsperaFirma(r.emitido)) + "</span>");
       var botones = "";
       if (r.estado === "emitido"){
         botones = '<button type="button" class="btn btn-line btn-mini" data-cod-accion="firmar|' + k + '">Marcar firmado</button>' +
@@ -3780,12 +3801,19 @@ body.owner-mode .owner-banner{display:flex !important}
     ]).join("\n");
     var celCliente = val("ap-celular").replace(/\D/g, "");
     if (celCliente.length === 8) celCliente = "591" + celCliente;
+    /* Aviso de firma, decisión de Yamal 2026-12-08: los clientes
+       descargaban la planilla y creían que con eso ya habían firmado,
+       pero nunca volvían al link a tocar «Aceptar y firmar mi
+       planilla», así que en el sistema no quedaba la firma. Por eso el
+       mensaje de aprobación EMPIEZA con este aviso, antes que todo lo
+       demás, en las dos variantes (completa y parcial). */
+    var AVISO_FIRMA_WA = "¡FUE APROBADO! Entrá al link y tocá ACEPTAR Y FIRMAR — eso firma tu préstamo. Solo descargar la planilla NO firma nada.";
     var intro = esParcial
       ? "Hola " + datos.n + ", revisamos tu solicitud en Préstamos Balas.\n\n" +
         "Pediste " + fmt(solicitado) + " y lamentamos no poder darte el total de tu solicitud en esta oportunidad. Sin embargo, según tu evaluación, sí te podemos ofrecer " + fmt(monto) + " a " + plazo + " meses, nivel " + p.nombre + ".\n\n" +
         "No te desanimés: así se construye tu crédito con nosotros. Pagando tus cuotas a tiempo vas generando tu historial, tu puntaje va subiendo y en tu próximo préstamo vas a poder pedir un monto mayor."
       : "Hola " + datos.n + ", ¡tu préstamo de Préstamos Balas está APROBADO! " + fmt(monto) + " a " + plazo + " meses, nivel " + p.nombre + ".";
-    var msgWa = intro + "\n\nTe explico cómo sigue, es simple:\n" +
+    var msgWa = AVISO_FIRMA_WA + "\n\n" + intro + "\n\nTe explico cómo sigue, es simple:\n" +
       "1) Junto a este mensaje te envío tu planilla en PDF, ya armada, con cada cuota detallada. Revisala con calma.\n" +
       (linkFirma
         ? "2) Si estás de acuerdo, tocá este enlace: te lleva directo a la casilla de tu código, en la sección «Planilla y firma» de la página, con tu código ya cargado — no tenés que escribirlo ni pegarlo:\n" + linkFirma + "\n" +
@@ -4796,6 +4824,18 @@ body.owner-mode .owner-banner{display:flex !important}
     var da = Date.UTC(parseInt(a[0],10), parseInt(a[1],10) - 1, parseInt(a[2],10));
     var db = Date.UTC(parseInt(b[0],10), parseInt(b[1],10) - 1, parseInt(b[2],10));
     return Math.round((db - da) / 86400000);
+  }
+  /* Días que un código lleva esperando la firma, decisión de Yamal
+     2026-12-08: en el registro de códigos, cada código sin firmar
+     muestra hace cuánto espera, para que el dueño les escriba a los
+     que no volvieron al link. Sin fecha de emisión guardada no se
+     inventa una: solo dice «Sin firmar». */
+  function textoEsperaFirma(emitidoISO){
+    if (!emitidoISO || !/^\d{4}-\d{2}-\d{2}$/.test(emitidoISO)) return "Sin firmar";
+    var d = diasEntre(emitidoISO, hoyISO());
+    if (d <= 0) return "Sin firmar — hoy";
+    if (d === 1) return "Sin firmar — hace 1 día";
+    return "Sin firmar — hace " + d + " días";
   }
   var NIVEL_CORTO = { bueno:"Bueno", regular:"Regular", malo:"Malo" };
   function badgeNivel(clave){
