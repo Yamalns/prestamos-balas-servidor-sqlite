@@ -825,3 +825,188 @@ test("el solId viaja en el enlace de aprobación y queda guardado al importar el
   vm.runInContext('importarCodigoEnlace("PB1-003", decodificado);', ctx);
   assert.equal(ctx.codigosData["PB1-003"].solId, "SOL-SB7U9F", "al importar el enlace, el código quedó sin solId");
 });
+
+/* ===== Caso Rosa María: subir las fotos desde el teléfono del dueño ==
+   Datos reales confirmados por Yamal, 2026-12-08: Rosa María Nallar
+   Salvatierra, código PB1-002, Bs 2.500 a 6 meses, firmado. Su
+   solicitud NO trae código SOL y las 4 fotos dicen "cargada
+   (UUID.jpeg) — la adjunto en este chat":
+   QR 18d5a954-3ca4-4e55-933f-4f993ac34733.jpeg;
+   carnet anverso 52406f0e-1819-446f-9809-d06d65e67b06.jpeg;
+   carnet reverso c00be8f3-9e9f-44ec-ac00-06b63d08d615.jpeg;
+   foto actual 9D79F6A1-0D98-43DE-9387-15D94296BDBA.jpeg.
+   Eso quiere decir que las 4 subidas al servidor fallaron y las fotos
+   nunca llegaron: solo están como adjuntos en el chat. Un UUID es el
+   nombre original del teléfono, NO una ruta del servidor: no hay SOL
+   que encontrar y el control Vincular no puede aceptar UUIDs. El
+   dueño sube las fotos acá, desde su teléfono, y quedan en el detalle. */
+
+function codigoRosaMaria(extra) {
+  return codigo(
+    "Rosa María Nallar Salvatierra", "6350250", 2500, 6, "regular",
+    "firmado", "2026-12-08",
+    Object.assign(
+      { f: "2026-12-05", g: "", db: "Banco de crédito", dc: "20152329454315", dt: "Rosa María Nallar", dq: 1, solId: "", sol: 5000, emitido: "2026-12-08" },
+      extra || {}
+    )
+  );
+}
+
+const UUID_ROSA = {
+  depQr: "18d5a954-3ca4-4e55-933f-4f993ac34733.jpeg",
+  ciAnverso: "52406f0e-1819-446f-9809-d06d65e67b06.jpeg",
+  ciReverso: "c00be8f3-9e9f-44ec-ac00-06b63d08d615.jpeg",
+  fotoSolicitante: "9D79F6A1-0D98-43DE-9387-15D94296BDBA.jpeg",
+};
+
+/* Mock de fetch que graba los POST a /api/foto y responde ok. */
+function mockFetchSubida(llamadas) {
+  return async (url, opts) => {
+    const metodo = (opts && opts.method) || "GET";
+    let cuerpo = null;
+    try { cuerpo = opts && opts.body ? JSON.parse(opts.body) : null; } catch (e) { cuerpo = null; }
+    llamadas.push({ url, metodo, cuerpo });
+    if (metodo === "POST" && url === "/api/foto") {
+      return { ok: true, json: async () => ({ ok: true, id: cuerpo.id, rol: cuerpo.rol, url: "/api/foto/" + cuerpo.id + "/" + cuerpo.rol }) };
+    }
+    return { ok: true, json: async () => ({ fotos: [] }) };
+  };
+}
+
+test("Rosa María (PB1-002): el detalle trae el bloque para subir las fotos de la solicitud", () => {
+  const { ctx, registro } = prepararFirmas({ codigos: { "PB1-002": codigoRosaMaria() } });
+  vm.runInContext("renderFirmasEventos();", ctx);
+  const htmlLista = registro.firmasLista.innerHTML;
+  assert.ok(htmlLista.includes("Sin fotos"), "Rosa María sin solId tiene que decir Sin fotos");
+  assert.ok(htmlLista.includes("Subir las fotos de la solicitud"), "falta el bloque para subir las fotos");
+  assert.ok(htmlLista.includes("la adjunto en este chat"), "falta la explicación de por qué las fotos no llegaron");
+  for (const clave of ["ciAnverso", "ciReverso", "fotoSolicitante", "depQr"]) {
+    assert.ok(htmlLista.includes('data-subir-foto="' + clave + '"'), "falta el campo para subir " + clave);
+  }
+  assert.ok(htmlLista.includes('data-subir-carnet="6350250"'), "los campos tienen que llevar el carnet de Rosa María");
+  assert.ok(htmlLista.includes("Depósito del préstamo"), "falta el bloque de depósito");
+  assert.ok(htmlLista.includes("20152329454315"), "falta la cuenta del depósito de Rosa María");
+});
+
+test("Rosa María: subir su foto actual crea un SOL nuevo, lo liga a PB1-002 y lo manda al servidor", async () => {
+  const { ctx, registro } = prepararFirmas({ codigos: { "PB1-002": codigoRosaMaria() } });
+  const llamadas = [];
+  ctx.fetch = mockFetchSubida(llamadas);
+  vm.runInContext("renderFirmasEventos();", ctx);
+  assert.ok(!registro.firmasLista.innerHTML.includes("data-fotos-sol="), "antes de subir no tenía que haber contenedor de fotos");
+  const res = await vm.runInContext('subirFotoDuenoDataUrl("6350250", "fotoSolicitante", "data:image/jpeg;base64,AAA", null);', ctx);
+  assert.equal(res.ok, true, "la subida devolvió error: " + JSON.stringify(res));
+  assert.match(res.solId, /^SOL-[A-Z0-9]{6}$/, "el SOL creado no tiene el formato: " + res.solId);
+  assert.equal(res.rol, "foto-actual", "el rol tiene que ser foto-actual");
+  assert.equal(ctx.codigosData["PB1-002"].solId, res.solId, "el SOL no quedó ligado a PB1-002");
+  const post = llamadas.find((l) => l.metodo === "POST" && l.url === "/api/foto");
+  assert.ok(post, "no se hizo el POST a /api/foto");
+  assert.equal(post.cuerpo.id, res.solId, "el POST no lleva el SOL creado");
+  assert.equal(post.cuerpo.rol, "foto-actual", "el POST no lleva el rol foto-actual");
+  assert.equal(post.cuerpo.foto, "data:image/jpeg;base64,AAA", "el POST no lleva la foto");
+  assert.ok(registro.firmasLista.innerHTML.includes('data-fotos-sol="' + res.solId + '"'), "después de subir, el detalle no muestra las fotos del SOL nuevo");
+  assert.ok(!registro.firmasLista.innerHTML.includes("Sin fotos"), "después de subir ya no tenía que decir Sin fotos");
+});
+
+test("Rosa María: sus 4 fotos se suben cada una con su rol y con el mismo SOL", async () => {
+  const { ctx } = prepararFirmas({ codigos: { "PB1-002": codigoRosaMaria() } });
+  const llamadas = [];
+  ctx.fetch = mockFetchSubida(llamadas);
+  const claves = [["ciAnverso", "carnet-frente"], ["ciReverso", "carnet-reverso"], ["fotoSolicitante", "foto-actual"], ["depQr", "qr-deposito"]];
+  let solId = "";
+  for (const [clave, rol] of claves) {
+    const res = await vm.runInContext('subirFotoDuenoDataUrl("6350250", "' + clave + '", "data:image/jpeg;base64,AAA", null);', ctx);
+    assert.equal(res.ok, true, "falló la subida de " + clave + ": " + JSON.stringify(res));
+    assert.equal(res.rol, rol, "el rol de " + clave + " tiene que ser " + rol);
+    if (!solId) solId = res.solId;
+    else assert.equal(res.solId, solId, "cada foto tiene que ir al mismo SOL");
+  }
+  const posts = llamadas.filter((l) => l.metodo === "POST");
+  assert.equal(posts.length, 4, "tienen que ser 4 subidas al servidor");
+  assert.equal(ctx.codigosData["PB1-002"].solId, solId, "el SOL de las 4 fotos no quedó ligado a PB1-002");
+});
+
+test("Kevin: subir una foto reusa su SOL-SB7U9F, no crea otro", async () => {
+  const { ctx } = prepararFirmas({ codigos: { "PB1-003": codigoKevin() } });
+  const llamadas = [];
+  ctx.fetch = mockFetchSubida(llamadas);
+  const res = await vm.runInContext('subirFotoDuenoDataUrl("11398002", "depQr", "data:image/jpeg;base64,AAA", null);', ctx);
+  assert.equal(res.ok, true, "la subida devolvió error: " + JSON.stringify(res));
+  assert.equal(res.solId, "SOL-SB7U9F", "tenía que reusar el SOL de Kevin");
+  assert.equal(ctx.codigosData["PB1-003"].solId, "SOL-SB7U9F", "el SOL de Kevin no tenía que cambiar");
+  const post = llamadas.find((l) => l.metodo === "POST");
+  assert.ok(post, "no se hizo el POST a /api/foto");
+  assert.equal(post.cuerpo.id, "SOL-SB7U9F", "el POST no lleva el SOL de Kevin");
+  assert.equal(post.cuerpo.rol, "qr-deposito", "el POST no lleva el rol qr-deposito");
+});
+
+test("subirFotoDuenoDataUrl rechaza rol inválido, foto inválida y cliente sin código", async () => {
+  const { ctx } = prepararFirmas({ codigos: { "PB1-002": codigoRosaMaria() } });
+  const llamadas = [];
+  ctx.fetch = mockFetchSubida(llamadas);
+  const errRol = await vm.runInContext('subirFotoDuenoDataUrl("6350250", "foto-rara", "data:image/jpeg;base64,AAA", null);', ctx);
+  assert.equal(errRol.ok, false, "un rol inválido no tenía que subir");
+  const errFoto = await vm.runInContext('subirFotoDuenoDataUrl("6350250", "fotoSolicitante", "no-es-una-foto", null);', ctx);
+  assert.equal(errFoto.ok, false, "una foto inválida no tenía que subir");
+  const errSinCodigo = await vm.runInContext('subirFotoDuenoDataUrl("99999999", "fotoSolicitante", "data:image/jpeg;base64,AAA", null);', ctx);
+  assert.equal(errSinCodigo.ok, false, "un cliente sin código no tenía que subir fotos");
+  assert.equal(llamadas.filter((l) => l.metodo === "POST").length, 0, "ningún rechazo tenía que tocar el servidor");
+  assert.equal(ctx.codigosData["PB1-002"].solId, "", "los rechazos no tenían que crear un SOL");
+});
+
+test("subirFotoDuenoDataUrl: si el servidor falla, avisa y el SOL queda ligado para reintentar", async () => {
+  const { ctx } = prepararFirmas({ codigos: { "PB1-002": codigoRosaMaria() } });
+  ctx.fetch = async () => ({ ok: false, json: async () => ({ ok: false }) });
+  const estado = { textContent: "" };
+  ctx.estadoPrueba = estado;
+  const res = await vm.runInContext('subirFotoDuenoDataUrl("6350250", "fotoSolicitante", "data:image/jpeg;base64,AAA", estadoPrueba);', ctx);
+  assert.equal(res.ok, false, "con el servidor caído tenía que fallar");
+  assert.ok(estado.textContent.includes("No se pudo subir"), "falta el aviso claro: " + estado.textContent);
+  assert.match(ctx.codigosData["PB1-002"].solId, /^SOL-[A-Z0-9]{6}$/, "el SOL creado tiene que quedar ligado para reintentar");
+});
+
+test("el control Vincular no acepta los nombres UUID de las fotos de Rosa María (no son códigos SOL)", () => {
+  const { ctx } = prepararFirmas({ codigos: { "PB1-002": codigoRosaMaria() } });
+  for (const uuid of Object.values(UUID_ROSA)) {
+    const err = vm.runInContext('vincularFotosCliente("6350250", ' + JSON.stringify(uuid) + ');', ctx);
+    assert.ok(err, "el UUID " + uuid + " no tenía que aceptarse como código SOL");
+  }
+  assert.equal(ctx.codigosData["PB1-002"].solId, "", "ningún UUID tenía que quedar ligado");
+});
+
+test("el cableado de subir fotos está en Historial y en Firmas, junto al de vincular", () => {
+  assert.ok(html.includes("function subirFotoDuenoDataUrl"), "falta subirFotoDuenoDataUrl");
+  assert.ok(html.includes("function cablearSubirFotosDueno"), "falta cablearSubirFotosDueno");
+  assert.ok(html.includes("function achicarFotoDueno"), "falta achicarFotoDueno");
+  assert.ok(html.includes("function solIdOcrearParaCliente"), "falta solIdOcrearParaCliente");
+  const iH = html.indexOf("cablearVincularFotos(contC, abrirDetallePorId);");
+  const jH = html.indexOf("cablearSubirFotosDueno(contC, abrirDetallePorId);", iH);
+  assert.ok(iH !== -1 && jH !== -1 && jH > iH, "en Historial falta cablearSubirFotosDueno junto al de vincular");
+  const iF = html.indexOf("cablearVincularFotos(cont, abrirDetallePorId);");
+  const jF = html.indexOf("cablearSubirFotosDueno(cont, abrirDetallePorId);", iF);
+  assert.ok(iF !== -1 && jF !== -1 && jF > iF, "en Firmas falta cablearSubirFotosDueno junto al de vincular");
+});
+
+test("Rosa María: después de subir su foto actual, su icono redondo queda ligado a su SOL", async () => {
+  const prep = prepararHistorial({
+    codigos: { "PB1-002": codigoRosaMaria() },
+    histData: { clientes: {} },
+  });
+  const { ctx, registro } = prep;
+  assert.ok(registro.histClientes.innerHTML.includes('data-avatar-sol=""'), "antes de subir, el avatar no tenía SOL");
+  const llamadas = [];
+  const fetchOriginal = ctx.fetch;
+  ctx.fetch = async (url, opts) => {
+    const metodo = (opts && opts.method) || "GET";
+    if (metodo === "POST" && url === "/api/foto") {
+      const cuerpo = JSON.parse(opts.body);
+      llamadas.push({ url, metodo, cuerpo });
+      return { ok: true, json: async () => ({ ok: true, id: cuerpo.id, rol: cuerpo.rol, url: "/api/foto/" + cuerpo.id + "/" + cuerpo.rol }) };
+    }
+    return fetchOriginal(url, opts);
+  };
+  const res = await vm.runInContext('subirFotoDuenoDataUrl("6350250", "fotoSolicitante", "data:image/jpeg;base64,AAA", null);', ctx);
+  assert.equal(res.ok, true, "la subida devolvió error: " + JSON.stringify(res));
+  assert.ok(registro.histClientes.innerHTML.includes('data-avatar-sol="' + res.solId + '"'), "después de subir, el icono redondo no quedó ligado al SOL nuevo");
+  assert.ok(registro.histClientes.innerHTML.includes("Rosa María Nallar Salvatierra"), "Rosa María tiene que seguir en la lista");
+});
