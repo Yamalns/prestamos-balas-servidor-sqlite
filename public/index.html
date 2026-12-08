@@ -510,7 +510,7 @@ body.owner-mode .owner-banner{display:flex !important}
       </article>
       <article class="level level-malo">
         <h3><span class="dot" aria-hidden="true"></span>Malo</h3>
-        <p class="max">Hasta Bs 1.000</p>
+        <p class="max">Hasta Bs 700</p>
         <ul>
           <li>Máximo 3 meses y con garante</li>
           <li>Se te presta menos, por menos tiempo</li>
@@ -807,12 +807,12 @@ body.owner-mode .owner-banner{display:flex !important}
     <div class="sec-head">
       <p class="kicker">Solo para Préstamos Balas</p>
       <h2>Aprobación: el «sí, acepto» que arma la planilla</h2>
-      <p>Esta parte es del negocio, no del cliente. Pegás la solicitud que te llegó por WhatsApp y los datos del cliente — nombre, carnet, celular, monto, plazo, garante y su banco, su número de cuenta y el titular para el depósito — se llenan solos: solo ajustás lo que haga falta, elegís el nivel y generás la aprobación. La fecha del primer vencimiento también viene llena: el mismo día del mes que viene, así que si aprobás el 15, cada cuota vence el 15. Al generar, la página crea un <strong>código de firma cortito y secuencial</strong> (PB1-001, PB1-002…) que nunca se repite, y arma la <strong>planilla lista para descargar</strong>: se la mandás al cliente por WhatsApp junto con el código y el enlace de la página. El cliente revisa la planilla y, si está de acuerdo, toca el enlace, que lo lleva directo a la casilla de la sección «Planilla y firma» con su código ya cargado — no lo escribe ni lo pega —, y toca «Aceptar y firmar mi planilla»: ese código es su firma, y queda avisado de que en el transcurso del día se hace el depósito. <strong>Si aprobás menos de lo que pidió</strong>, el mensaje de WhatsApp cambia solo: avisa que es una aprobación parcial, le ofrece el monto aprobado y le explica que pagando a tiempo sube su puntaje y podrá pedir más la próxima vez.</p>
+      <p>Esta parte es del negocio, no del cliente. Pegás la solicitud que te llegó por WhatsApp y los datos del cliente — nombre, carnet, celular, monto, plazo, garante y su banco, su número de cuenta y el titular para el depósito — se llenan solos: solo ajustás lo que haga falta, elegís el tramo y generás la aprobación. La fecha del primer vencimiento también viene llena: el mismo día del mes que viene, así que si aprobás el 15, cada cuota vence el 15. Al generar, la página crea un <strong>código de firma cortito y secuencial</strong> (PB1-001, PB1-002…) que nunca se repite, y arma la <strong>planilla lista para descargar</strong>: se la mandás al cliente por WhatsApp junto con el código y el enlace de la página. El cliente revisa la planilla y, si está de acuerdo, toca el enlace, que lo lleva directo a la casilla de la sección «Planilla y firma» con su código ya cargado — no lo escribe ni lo pega —, y toca «Aceptar y firmar mi planilla»: ese código es su firma, y queda avisado de que en el transcurso del día se hace el depósito. <strong>Si aprobás menos de lo que pidió</strong>, el mensaje de WhatsApp cambia solo: avisa que es una aprobación parcial, le ofrece el monto aprobado y le explica que pagando a tiempo sube su puntaje y podrá pedir más la próxima vez.</p>
     </div>
 
     <form class="aprob-card" id="aprobForm" novalidate>
       <h3>Datos del préstamo aprobado</h3>
-      <p style="color:#c6cee0;margin:0 0 18px">Los límites de cada nivel se aplican acá mismo: Bueno hasta Bs 5.000, Regular / Nuevo hasta Bs 2.500 y Malo hasta Bs 1.000, máximo 3 meses y siempre con garante. Si un dato pasa el límite, el código no se genera.</p>
+      <p style="color:#c6cee0;margin:0 0 18px">Cada tramo tiene su tope: crédito nuevo / crédito malo hasta Bs 700 (máximo 3 meses y siempre con garante), Bs 701 a 2.500, y Bs 2.501 a 5.000. Si un dato pasa el límite, el código no se genera.</p>
       <div class="aprob-paste">
         <label for="ap-pegar">Pegá la solicitud que te llegó por WhatsApp</label>
         <textarea id="ap-pegar" rows="4" placeholder="Pegá acá el texto completo de la solicitud del cliente, tal como te llegó…"></textarea>
@@ -820,7 +820,7 @@ body.owner-mode .owner-banner{display:flex !important}
           <button type="button" class="btn btn-gold" id="btnPegarSolicitud">Llenar los datos de la solicitud</button>
         </div>
         <p class="paste-status" id="apPegarEstado" aria-live="polite"></p>
-        <p class="hint">La página lee el texto y completa sola el nombre, el carnet, el celular, el monto, el plazo y el garante de esa solicitud. Después solo ajustás el monto o el plazo si hace falta, elegís el nivel y generás el código.</p>
+        <p class="hint">La página lee el texto y completa sola el nombre, el carnet, el celular, el monto, el plazo y el garante de esa solicitud. Después solo ajustás el monto o el plazo si hace falta, elegís el tramo y generás el código.</p>
       </div>
       <div class="aprob-paste">
         <label for="ap-link">Enlace de la página (automático)</label>
@@ -841,16 +841,16 @@ body.owner-mode .owner-banner{display:flex !important}
             <option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option>
           </select>
         </div>
-        <div class="f"><label for="ap-perfil">Nivel aprobado *</label>
+        <div class="f"><label for="ap-perfil">Tramo aprobado *</label>
           <select id="ap-perfil" required>
-            <option value="">Elegí el nivel…</option>
-            <option value="bueno">Bueno — hasta Bs 5.000</option>
-            <option value="regular">Regular / Nuevo — hasta Bs 2.500</option>
-            <option value="malo">Malo — hasta Bs 1.000 · máx. 3 meses · con garante</option>
+            <option value="">Elegí el tramo…</option>
+            <option value="700">Crédito nuevo / Crédito malo — Bs 1 a 700 — 8% mensual</option>
+            <option value="2500">Bs 701 a 2.500 — 7% mensual</option>
+            <option value="5000">Bs 2.501 a 5.000 — 5,5% mensual</option>
           </select>
         </div>
         <div class="f"><label for="ap-fecha">Fecha del primer vencimiento</label><input id="ap-fecha" type="date"><p class="hint">Viene llena sola con el mismo día del mes que viene: si aprobás el 15, la primera cuota vence el 15 del mes que viene y todas las demás, el 15 de cada mes. Cambiala solo si el primer pago va en otra fecha.</p></div>
-        <div class="f"><label for="ap-garante">Garante (obligatorio en nivel Malo)</label><input id="ap-garante" type="text" placeholder="Nombre completo y celular del garante"></div>
+        <div class="f"><label for="ap-garante">Garante (obligatorio en crédito nuevo / crédito malo)</label><input id="ap-garante" type="text" placeholder="Nombre completo y celular del garante"></div>
         <div class="f"><label for="ap-dep-banco">Banco para el depósito</label><input id="ap-dep-banco" type="text" placeholder="Banco de la cuenta del cliente"><p class="hint">Viene de la solicitud del cliente: a esta cuenta, o a su QR, va el depósito apenas firme su planilla.</p></div>
         <div class="f"><label for="ap-dep-cuenta">Número de cuenta para el depósito</label><input id="ap-dep-cuenta" type="text" inputmode="numeric" placeholder="Número de cuenta del cliente"></div>
         <div class="f"><label for="ap-dep-titular">Titular de la cuenta de depósito</label><input id="ap-dep-titular" type="text" placeholder="Nombre del titular de la cuenta"></div>
@@ -1002,7 +1002,7 @@ body.owner-mode .owner-banner{display:flex !important}
               <option value="">Sin cargar…</option>
               <option value="bueno">Bueno — hasta Bs 5.000</option>
               <option value="regular">Regular / Nuevo — hasta Bs 2.500</option>
-              <option value="malo">Malo — hasta Bs 1.000 · máx. 3 meses · con garante</option>
+              <option value="malo">Malo — hasta Bs 700 · máx. 3 meses · con garante</option>
             </select>
           </div>
           <div class="f"><label for="hp-fecha">Fecha del primer vencimiento</label><input id="hp-fecha" type="date"><p class="hint">Con esta fecha se calculan los vencimientos de todas las cuotas.</p></div>
@@ -1435,12 +1435,15 @@ body.owner-mode .owner-banner{display:flex !important}
   var PERFILES = {
     bueno:   { nombre:"Bueno",          total:0.055, interes:0.0234, cargos:0.0316, max:5000, maxPlazo:12 },
     regular: { nombre:"Regular / Nuevo", total:0.07,  interes:0.0298, cargos:0.0402, max:2500, maxPlazo:12 },
-    malo:    { nombre:"Malo",            total:0.08,  interes:0.034,  cargos:0.046,  max:1000, maxPlazo:3 }
+    malo:    { nombre:"Malo",            total:0.08,  interes:0.034,  cargos:0.046,  max:700, maxPlazo:3 }
   };
   /* PERFILES se conserva con sus tasas como referencia heredada: es la
      tasa que se aplica a los préstamos aprobados antes del 2026-12-08
      que no guardaron su tasa en el registro. Para los préstamos nuevos
-     la tasa sale de TRAMOS_TASA, por el monto (ver punto 4 arriba). */
+     la tasa sale de TRAMOS_TASA, por el monto (ver punto 4 arriba).
+     El tope de Malo es Bs 700 desde el 2026-12-08 (antes Bs 1.000):
+     es el tope del tramo 1, «Crédito nuevo / Crédito malo». Las tasas
+     no se tocan: siguen siendo el fallback para préstamos viejos. */
   /* Tramos de tasa por monto (decisión de Yamal, 2026-12-08). La tasa
      es el costo total mensual. El desglose interés/cargos mantiene la
      proporción de la estructura del 8% (42,5% interés / 57,5% cargos):
@@ -1459,6 +1462,54 @@ body.owner-mode .owner-banner{display:flex !important}
       if (m <= TRAMOS_TASA[i].hasta) return TRAMOS_TASA[i];
     }
     return TRAMOS_TASA[TRAMOS_TASA.length - 1];
+  }
+  /* Nivel que implica cada tramo (decisión de Yamal, 2026-12-08):
+     el desplegable de Aprobación ya no elige el nivel sino el tramo
+     por monto, y el tramo implica el nivel 1:1. Tramo 1 (Bs 1–700,
+     8%) es crédito nuevo o crédito malo → nivel Malo (garante
+     obligatorio, máx. 3 meses); tramo 2 (Bs 701–2.500, 7%) →
+     Regular / Nuevo; tramo 3 (Bs 2.501–5.000, 5,5%) → Bueno. Los
+     topes y las tasas de los tramos ya coinciden con los de PERFILES
+     (salvo el tope viejo de Malo, Bs 1.000, que para préstamos nuevos
+     es Bs 700 desde hoy); PERFILES no se toca como fallback de tasa
+     para préstamos viejos sin ti/tc. El nivel sigue guardándose en
+     el registro (nv) y se muestra en la planilla, el historial y el
+     mensaje de WhatsApp, como antes. */
+  function pbNivelDeTramo(hasta){
+    var h = Number(hasta) || 0;
+    if (h <= 700) return "malo";
+    if (h <= 2500) return "regular";
+    return "bueno";
+  }
+  /* Validación de la aprobación por tramo (decisión de Yamal,
+     2026-12-08): reemplaza a erroresDeNivel en la aprobación. El
+     monto tiene que caer dentro del tramo elegido; el plazo máximo y
+     el garante obligatorio salen del nivel que implica el tramo
+     (Malo: máx. 3 meses y siempre con garante). Función pura (sin
+     fmt: los montos van en números simples) para poder probarla en
+     Node como el resto de las reglas. */
+  function erroresDeTramo(monto, plazo, hasta, garante){
+    var tramo = null;
+    for (var i = 0; i < TRAMOS_TASA.length; i++){
+      if (TRAMOS_TASA[i].hasta === Number(hasta)) tramo = TRAMOS_TASA[i];
+    }
+    if (!tramo) return ["Elegí el tramo aprobado."];
+    var errs = [];
+    if (!(monto > 0)) errs.push("El monto aprobado tiene que ser mayor a cero.");
+    var idx = TRAMOS_TASA.indexOf(tramo);
+    var desde = idx === 0 ? 1 : TRAMOS_TASA[idx - 1].hasta + 1;
+    if (monto > 0 && (monto < desde || monto > tramo.hasta)){
+      errs.push("Con el tramo " + tramo.nombre + " el monto tiene que estar entre Bs " + desde + " y Bs " + tramo.hasta + " y el monto cargado es Bs " + monto + ". Cambiá el tramo o el monto.");
+    }
+    if (!(plazo >= 1)) errs.push("Elegí el plazo aprobado.");
+    var p = PERFILES[pbNivelDeTramo(tramo.hasta)];
+    if (plazo >= 1 && plazo > p.maxPlazo){
+      errs.push("Con el tramo " + tramo.nombre + " el plazo máximo es de " + p.maxPlazo + " meses y el plazo cargado es de " + plazo + " meses.");
+    }
+    if (pbNivelDeTramo(tramo.hasta) === "malo" && !garante){
+      errs.push("El crédito nuevo / crédito malo siempre va con garante: cargá el nombre y el celular del garante.");
+    }
+    return errs;
   }
   /* ---------- Reglas de crédito nuevas (decisión de Yamal, 2026-12-07) ----------
      1) Primera vez: un cliente sin ningún préstamo previo (ni código ni
@@ -1482,8 +1533,10 @@ body.owner-mode .owner-banner{display:flex !important}
         mensual; de Bs 701 a Bs 2.500: 7%; de Bs 2.501 a Bs 5.000: 5,5%.
         El nivel (Bueno/Regular/Malo) sigue existiendo para la
         evaluación, los topes y el garante, pero la tasa de la
-        calculadora, la planilla y la aprobación es la del tramo. El
-        desglose interés/cargos mantiene la proporción de la estructura
+        calculadora, la planilla y la aprobación es la del tramo. En
+        Aprobación el desplegable ya no elige el nivel sino el tramo,
+        y el tramo implica el nivel (pbNivelDeTramo: tramo 1 → Malo,
+        tramo 2 → Regular, tramo 3 → Bueno). El desglose interés/cargos mantiene la proporción de la estructura
         del 8% (3,4% interés + 4,6% cargos = 42,5% interés / 57,5%
         cargos del total). Los préstamos aprobados antes de este cambio
         conservan su tasa: si el registro guarda ti/tc se usa esa, y si
@@ -3303,17 +3356,8 @@ body.owner-mode .owner-banner{display:flex !important}
     if (!PERFILES[d.nv]) return null;
     return d;
   }
-  function erroresDeNivel(monto, plazo, clave, garante){
-    var p = PERFILES[clave];
-    if (!p) return ["Elegí el nivel aprobado."];
-    var errs = [];
-    if (!(monto > 0)) errs.push("El monto aprobado tiene que ser mayor a cero.");
-    if (monto > p.max) errs.push("Con el nivel " + p.nombre + " el máximo es " + fmt(p.max) + " y el monto cargado es " + fmt(monto) + ". Bajá el monto o subí el nivel.");
-    if (!(plazo >= 1)) errs.push("Elegí el plazo aprobado.");
-    if (plazo > p.maxPlazo) errs.push("Con el nivel " + p.nombre + " el plazo máximo es de " + p.maxPlazo + " meses y el plazo cargado es de " + plazo + " meses.");
-    if (clave === "malo" && !garante) errs.push("El nivel Malo siempre va con garante: cargá el nombre y el celular del garante.");
-    return errs;
-  }
+  /* La validación de la aprobación vive en el bloque de reglas
+     (erroresDeTramo): el tramo implica el nivel. */
 
   /* ---------- Registro de códigos de firma (PB1-001, PB1-002…) ----------
      Los códigos son cortos, secuenciales y jamás se repiten: cada aprobación
@@ -3631,7 +3675,7 @@ body.owner-mode .owner-banner{display:flex !important}
       estado.textContent = "No se reconoció ese texto como una solicitud de Préstamos Balas. Pegá la solicitud completa, tal como llega por WhatsApp.";
       return;
     }
-    estado.textContent = "Listo: se llenaron " + llenos + (llenos === 1 ? " dato" : " datos") + " de la solicitud de " + (nombre || "este cliente") + ". Revisá el monto y el plazo, elegí el nivel y generá el código.";
+    estado.textContent = "Listo: se llenaron " + llenos + (llenos === 1 ? " dato" : " datos") + " de la solicitud de " + (nombre || "este cliente") + ". Revisá el monto y el plazo, elegí el tramo y generá el código.";
     actualizarAvisoParcial();
     actualizarAvisoAprobacion();
     var montoEl = document.getElementById("ap-monto");
@@ -3698,6 +3742,31 @@ body.owner-mode .owner-banner{display:flex !important}
     var el = document.getElementById(id);
     if (el) el.addEventListener("input", actualizarAvisoAprobacion);
   });
+  /* Tramo aprobado (decisión de Yamal, 2026-12-08): el desplegable
+     de Aprobación elige el tramo por monto, no el nivel. Al elegir
+     un tramo, el monto aprobado salta a su tope (700 / 2.500 /
+     5.000) y se actualizan los avisos; si el monto cambia a mano,
+     el tramo sigue al monto, igual que los cuadritos de la
+     calculadora. */
+  function aplicarTramoAprobacion(){
+    var hasta = Number(val("ap-perfil")) || 0;
+    if (!hasta) return;
+    var montoEl = document.getElementById("ap-monto");
+    montoEl.value = hasta;
+    montoEl.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  function seguirTramoPorMonto(){
+    var monto = parseFloat(val("ap-monto")) || 0;
+    if (!(monto > 0)) return;
+    var sel = document.getElementById("ap-perfil");
+    if (sel) sel.value = String(pbTramoPara(monto).hasta);
+  }
+  (function(){
+    var selTramo = document.getElementById("ap-perfil");
+    if (selTramo) selTramo.addEventListener("change", aplicarTramoAprobacion);
+    var montoAp = document.getElementById("ap-monto");
+    if (montoAp) montoAp.addEventListener("input", seguirTramoPorMonto);
+  })();
   aprobForm.addEventListener("submit", function(ev){
     ev.preventDefault();
     var ids = ["ap-nombre","ap-carnet","ap-celular","ap-monto","ap-plazo","ap-perfil"];
@@ -3710,9 +3779,12 @@ body.owner-mode .owner-banner{display:flex !important}
     if (!ok){ aprobStatus.textContent = "Completá los datos marcados: sin ellos no se genera la aprobación."; aprobStatus.classList.remove("ok"); aprobResultado.classList.remove("show"); return; }
     var monto = parseFloat(val("ap-monto")) || 0;
     var plazo = parseInt(val("ap-plazo"), 10) || 0;
-    var clave = val("ap-perfil");
+    /* El desplegable ya no elige el nivel sino el tramo por monto
+       (decisión 2026-12-08): el tramo implica el nivel
+       (pbNivelDeTramo) y la validación es por tramo. */
+    var clave = pbNivelDeTramo(val("ap-perfil"));
     var garante = val("ap-garante");
-    var errs = erroresDeNivel(monto, plazo, clave, garante);
+    var errs = erroresDeTramo(monto, plazo, val("ap-perfil"), garante);
     if (errs.length){
       aprobStatus.textContent = "No se generó la aprobación. " + errs.join(" ");
       aprobStatus.classList.remove("ok");
