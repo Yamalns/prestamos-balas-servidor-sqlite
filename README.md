@@ -206,6 +206,32 @@ veía en ningún lado. Ahora la página las sube solas al servidor:
   azul marino. Los enlaces del dueño llevan la misma clase
   `owner-only` que los de arriba: solo se ven en modo dueño, y los
   clientes no los ven. Tests: `test/menu-final.test.js`.
+- **Cargar respaldo con fusión, config en el respaldo y resguardo
+  contra estado vacío (2026-12-08):** en Historial, junto a
+  "Descargar respaldo del historial", el botón "Cargar respaldo"
+  restaura un respaldo JSON fusionando (no borra lo del teléfono):
+  une códigos, clientes, pagos, comprobantes, firmas y eventos por
+  clave; si un código choca con otro préstamo, lo renombra al
+  siguiente PB1-NNN libre y lo avisa; la config (WhatsApp, qrVersion,
+  qrVence) se fusiona prefiriendo valores no vacíos, así el QR del
+  teléfono no se pierde si el respaldo no trae config. Los respaldos
+  viejos sin config se importan igual. Al terminar guarda en local y
+  sincroniza al servidor. "Descargar respaldo del historial" ahora
+  incluye la config en el JSON. Y la sincronización ya no borra los
+  datos del teléfono: si el servidor devuelve un estado vacío
+  mientras el teléfono tiene datos, no se aplica (se sube lo local);
+  solo se aplica un estado del servidor más nuevo que el local.
+  Tests: `test/respaldo-sync.test.js`.
+- **Guardar en el servidor, manual (2026-12-08):** en Historial,
+  junto a los botones de respaldo, el botón "Guardar en el servidor"
+  (solo modo dueño) envía el estado del teléfono al servidor y
+  después verifica con GET `/api/estado` que el servidor lo tenga.
+  Muestra "Guardado en el servidor el DD/MM/AAAA HH:MM: X códigos,
+  Y firmas, Z comprobantes, W clientes en el historial." Si el
+  servidor no responde o falla, muestra el error en claro y no borra
+  nada local. Debajo, la línea "Último guardado: ..." se actualiza
+  al guardar y al arrancar (leyendo el servidor). Tests:
+  `test/respaldo-sync.test.js`.
 - **Tasa por monto (2026-12-08):** la tasa de un préstamo nuevo sale
   del MONTO, no del nivel: hasta Bs 700, 8% mensual; de Bs 701 a
   Bs 2.500, 7%; de Bs 2.501 a Bs 5.000, 5,5%. El nivel
@@ -334,7 +360,7 @@ página los muestra a todos automáticamente:
 ```bash
 cd servidor-sqlite
 npm install
-npm test        # 145 pruebas: fusión, enlace del dominio, API, fotos de la solicitud, reglas de crédito, tramos de tasa, aviso de firma, vista de cliente, tramos en la calculadora y en la aprobación, garante obligatorio en la primera vez, menú final al pie, y persistencia SQLite
+npm test        # 164 pruebas: fusión, enlace del dominio, API, fotos de la solicitud, reglas de crédito, tramos de tasa, aviso de firma, vista de cliente, tramos en la calculadora y en la aprobación, garante obligatorio en la primera vez, menú final al pie, respaldo (carga con fusión y config), resguardo contra estado vacío del servidor, guardado manual en el servidor, y persistencia SQLite
 npm start       # sirve en http://localhost:3000, base en datos/
 ```
 
@@ -553,6 +579,7 @@ negocio ya lo justifique.
 | `test/fotos.test.js` | Pruebas de las fotos de la solicitud (subida, listado, rechazos) |
 | `test/solicitud-garante.test.js` | Pruebas del garante obligatorio en la primera vez (bloqueo sin garante, texto de la solicitud) |
 | `test/menu-final.test.js` | Pruebas del menú final al pie (mismos enlaces que arriba, dueño solo en modo dueño) |
+| `test/respaldo-sync.test.js` | Pruebas del respaldo (descarga con config, carga con fusión, respaldo viejo sin config, archivo inválido), del resguardo contra estado vacío del servidor y del botón manual Guardar en el servidor |
 | `railway.json` | Arranque y chequeo de salud para Railway |
 | `.env.example` | Variables para correr en local (`SQLITE_PATH`, `FOTOS_DIR`) |
 | `package.json` | Dependencias (`express` solo; SQLite viene en Node) y `npm test` / `npm start` |
