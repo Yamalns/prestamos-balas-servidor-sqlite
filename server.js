@@ -3,7 +3,8 @@
 // Sirve la misma página de siempre (public/index.html) y guarda sus
 // datos en un archivo SQLite dentro del mismo servicio, para que el
 // teléfono y la computadora vean lo mismo: códigos de aprobación,
-// firmas, comprobantes e historial. Un solo servicio prendido, sin
+// firmas, eventos de firma (aviso solo del dueño), comprobantes e
+// historial. Un solo servicio prendido, sin
 // base separada: así el uso cabe en los $5 del plan Hobby de Railway.
 //
 // Variables de entorno:
@@ -128,9 +129,9 @@ function crearApp(base, opts) {
     }
   });
 
-  // Estado completo (códigos, firmas, comprobantes, historial) con su
-  // número de versión. La página lo pide al arrancar y cada 30 segundos
-  // para ver si algo cambió en otro aparato.
+  // Estado completo (códigos, firmas, eventos de firma, comprobantes,
+  // historial) con su número de versión. La página lo pide al arrancar
+  // y cada 30 segundos para ver si algo cambió en otro aparato.
   api.get("/estado", async (req, res) => {
     if (!base) {
       return res
@@ -161,6 +162,7 @@ function crearApp(base, opts) {
       const cliente = {
         codigos: body.codigos || {},
         firmas: body.firmas || {},
+        firmasEventos: body.firmasEventos || {},
         comprobantes: body.comprobantes || { items: [] },
         historial: body.historial || { clientes: {} },
         config: body.config || {},
