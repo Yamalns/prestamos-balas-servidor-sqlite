@@ -63,11 +63,44 @@ cosas pedidas por Yamal:
    del mes y una parte del capital; que el cliente paga su cuota cada
    mes; y que si tiene todo el capital, puede devolverlo antes de
    tiempo y terminar el préstamo.
+6. **Aviso de firma en el mensaje y en la planilla (pedido
+   2026-12-08):** los clientes descargaban la planilla y creían que
+   con eso ya habían firmado, sin volver al link. Ahora el mensaje de
+   WhatsApp de aprobación EMPIEZA con «¡FUE APROBADO! Entrá al link
+   y tocá ACEPTAR Y FIRMAR — eso firma tu préstamo. Solo descargar
+   la planilla NO firma nada.» (en las dos variantes, completa y
+   parcial), y la planilla PDF lleva un cuadro grande arriba de todo
+   con «¡ATENCIÓN! Esto todavía NO está firmado. Para firmar: abrí
+   el enlace que te llegó por WhatsApp y tocá ACEPTAR Y FIRMAR.»
+   (solo la planilla sin firmar; la firmada trae su banda
+   «FIRMADA POR EL CLIENTE»). El «⚠» no se pone en el PDF porque
+   usa WinAnsi y saldría como «?». Cubierto por
+   `test/aviso-firma.test.js`.
+7. **Días de espera en el registro de códigos (pedido 2026-12-08):**
+   en «Códigos de firma emitidos» cada código sin firmar muestra
+   hace cuánto espera («Sin firmar — hace 3 días», «Sin firmar —
+   hoy»); sin fecha guardada dice solo «Sin firmar», sin inventar
+   fecha. El botón manual «Marcar firmado» no cambia. Cubierto por
+   `test/aviso-firma.test.js`.
+8. **Vista de cliente auditada (pedido 2026-12-08):** el cliente
+   solo ve solicitud, firma, pago, mi-historial y la información
+   pública. Aprobación, Firmas, Historial, revisión de
+   comprobantes, registro de códigos y los paneles de QR/WhatsApp
+   están detrás de la clase `owner-only` (escondida por defecto, se
+   muestra solo con `body.owner-mode` tras el PIN). Auditoría
+   2026-12-08: no había ninguna fuga en la vista. Cubierto por
+   `test/vista-cliente.test.js`. Ojo: el modo dueño también se puede
+   activar con el enlace que lleva «dueno» + el PIN (la clave está
+   en el código de la página, sin bloqueo por intentos) y
+   `/api/estado` no tiene clave — esa seguridad sigue pendiente,
+   acá solo se verificó lo que se ve sin modo dueño.
 
 **No cambió nada más:** mismo aspecto, mismos textos, mismos flujos
 (solicitud, aprobación, planilla, firma con código, comprobante,
 recibo), misma casilla de depósito, mismo escudo + código 8337 para
-el modo dueño, mismos PDFs, mismos mensajes de WhatsApp.
+el modo dueño, mismos PDFs (salvo el cuadro de aviso en la planilla
+sin firmar) y mismo mensaje de WhatsApp (salvo el aviso de firma al
+inicio de la aprobación).
 El QR y el WhatsApp de "Ajuste del negocio" ahora se guardan en el
 servidor (ver "QR de pago y WhatsApp del negocio" abajo): lo que el
 dueño cambia en el panel se ve para todos automáticamente, sin
