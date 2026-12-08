@@ -65,6 +65,10 @@ const EXT_POR_MIME = {
   "image/png": ".png",
   "image/webp": ".webp",
 };
+// El QR de pago del dueño también acepta GIF (la foto del QR puede
+// venir como captura en ese formato).
+const EXT_QR_PAGO = Object.assign({ "image/gif": ".gif" }, EXT_POR_MIME);
+const EXTS_QR_PAGO = [".jpg", ".png", ".webp", ".gif"];
 const ORDEN_ROLES = {};
 ROLES_FOTO.forEach(function (r, i) {
   ORDEN_ROLES[r] = i;
@@ -100,6 +104,14 @@ function crearApp(base, opts) {
     process.env.FOTOS_DIR ||
     (opts && opts.fotosDir) ||
     path.join(__dirname, "datos", "fotos");
+
+  // QR de pago del dueño: un solo archivo vigente en la carpeta
+  // "qr-pago" junto a la base (en Railway, dentro del volumen /data,
+  // así sobrevive redespliegues igual que la base y las fotos). El
+  // nombre del archivo es fijo; la versión que devuelve el POST es la
+  // que la página guarda en config.qrVersion para que todos los
+  // aparatos sepan que hay un QR nuevo.
+  const qrPagoDir = path.join(path.dirname(fotosDir), "qr-pago");
 
   const api = express.Router();
   api.use(limitadorPorMinuto(120));
@@ -151,6 +163,7 @@ function crearApp(base, opts) {
         firmas: body.firmas || {},
         comprobantes: body.comprobantes || { items: [] },
         historial: body.historial || { clientes: {} },
+        config: body.config || {},
       };
       const { estado, version, renombrados } = await guardarEstado(
         base,
@@ -274,6 +287,83 @@ function crearApp(base, opts) {
       }
     }
     res.status(404).json({ ok: false, error: "Foto no encontrada." });
+  });
+
+  // --- QR de pago del dueño -------------------------------------------
+  // POST /api/qr-pago { foto: "data:image/jpeg;base64,..." }
+  // El dueño sube el QR nuevo desde el panel; el archivo queda en
+  // <qrPagoDir>/qr-pago.jpg|png|webp|gif (un solo archivo vigente) y
+  // la respuesta trae la versión que la página guarda en
+  // config.qrVersion. Sin clave, como el resto de la API: el QR es
+  // público en la página de todos modos. No necesita la base.
+  api.post("/qr-pago", async (req, res) => {
+    try {
+      const foto = String((req.body || {}).foto || "");
+      const m = foto.match(
+        /^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/=]+)$/
+      );
+      if (!m) {
+        return res.status(400).json({
+          ok: false,
+          error: "El QR tiene que ser una imagen JPG, PNG, WebP o GIF en base64.",
+        });
+      }
+      const buf = Buffer.from(m[2], "base64");
+      if (!buf.length || buf.length > MAX_FOTO_BYTES) {
+        return res.status(413).json({
+          ok: false,
+          error: "La imagen es demasiado grande (máximo 3 MB).",
+        });
+      }
+      const ext = EXT_QR_PAGO[m[1]];
+      fs.mkdirSync(qrPagoDir, { recursive: true });
+      EXTS_QR_PAGO.forEach(function (otra) {
+        if (otra === ext) return;
+        try {
+          fs.unlinkSync(path.join(qrPagoDir, "qr-pago" + otra));
+        } catch (_) {}
+      });
+      fs.writeFileSync(path.join(qrPagoDir, "qr-pago" + ext), buf);
+      res.json({
+        ok: true,
+        url: "/api/qr-pago",
+        version: String(Date.now()),
+      });
+    } catch (e) {
+      console.error("POST /api/qr-pago:", e.message);
+      res.status(500).json({ ok: false, error: "No se pudo guardar el QR." });
+    }
+  });
+
+  // GET /api/qr-pago — sirve el QR vigente del dueño. Si no hay
+  // ninguno subido, 404 y la página muestra el QR oficial.
+  api.get("/qr-pago", async (req, res) => {
+    for (let i = 0; i < EXTS_QR_PAGO.length; i++) {
+      const ruta = path.join(qrPagoDir, "qr-pago" + EXTS_QR_PAGO[i]);
+      if (fs.existsSync(ruta)) {
+        res.setHeader(
+          "Content-Type",
+          "image/" +
+            (EXTS_QR_PAGO[i] === ".jpg"
+              ? "jpeg"
+              : EXTS_QR_PAGO[i].slice(1))
+        );
+        res.setHeader("Cache-Control", "no-cache");
+        return res.sendFile(ruta);
+      }
+    }
+    res.status(404).json({ ok: false, error: "No hay QR guardado." });
+  });
+
+  // DELETE /api/qr-pago — quita el QR guardado (el dueño tocó
+  // «Restaurar QR oficial»): la página vuelve al QR oficial.
+  api.delete("/qr-pago", async (req, res) => {
+    EXTS_QR_PAGO.forEach(function (ext) {
+      try {
+        fs.unlinkSync(path.join(qrPagoDir, "qr-pago" + ext));
+      } catch (_) {}
+    });
+    res.json({ ok: true });
   });
 
   // La página: un solo archivo, con todo adentro (estilos, imágenes y
