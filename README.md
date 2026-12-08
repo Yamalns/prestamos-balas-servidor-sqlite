@@ -222,32 +222,30 @@ veía en ningún lado. Ahora la página las sube solas al servidor:
   mientras el teléfono tiene datos, no se aplica (se sube lo local);
   solo se aplica un estado del servidor más nuevo que el local.
   Tests: `test/respaldo-sync.test.js`.
-- **Guardar en el servidor, manual (2026-12-08):** en Historial,
-  junto a los botones de respaldo, el botón "Guardar en el servidor"
-  (solo modo dueño) envía el estado del teléfono al servidor y
-  después verifica con GET `/api/estado` que el servidor lo tenga.
-  Muestra "Guardado en el servidor el DD/MM/AAAA HH:MM: X códigos,
-  Y firmas, Z comprobantes, W clientes en el historial." Si el
-  servidor no responde o falla, muestra el error en claro y no borra
-  nada local. Debajo, la línea "Último guardado: ..." se actualiza
-  al guardar y al arrancar (leyendo el servidor). Tests:
-  `test/respaldo-sync.test.js`.
-- **Botón general "Guardar en el servidor" al final (2026-12-08):**
-  el mismo botón, también solo modo dueño, al final de la página
-  (en el pie, junto al menú final): guarda todo lo cambiado en
-  cualquier casilla, con la misma confirmación con fecha, hora y
-  cantidades. Tests: `test/respaldo-sync.test.js`.
-- **Botones generales de arriba (2026-12-08):** al comienzo de la
-  página, solo modo dueño, dos botones: "Actualizar página" trae lo
-  último del servidor con GET `/api/estado` y lo aplica solo si la
-  versión es más nueva (nunca aplica un estado vacío del servidor),
-  con confirmación "Página actualizada el DD/MM/AAAA HH:MM"; y
-  "Guardar en servidor y actualizar página" primero envía todo lo
-  local (misma función del botón de Historial) y después trae lo
+- **Guardar en el servidor, manual (2026-12-08):** los botones
+  generales viven SOLO al final de todo, en el pie de la página
+  (solo modo dueño): "Actualizar página" y "Guardar en servidor y
+  actualizar página". No hay botones de guardar en el resumen "Hoy"
+  de arriba (solo información) ni en Historial (ahí quedan solo
+  "Descargar respaldo del historial" y "Cargar respaldo", que son
+  respaldo, no guardar). El dueño hace cambios en cualquier módulo o
+  sección y al final de todo aprieta guardar y actualizar.
+  "Actualizar página" trae lo último del servidor con GET
+  `/api/estado` y lo aplica solo si la versión es más nueva (nunca
+  aplica un estado vacío del servidor), con confirmación "Página
+  actualizada el DD/MM/AAAA HH:MM"; "Guardar en servidor y
+  actualizar página" primero envía todo lo local y después trae lo
   último, con confirmación "Guardado y actualizado el DD/MM/AAAA
-  HH:MM". Si algo falla, error en claro sin borrar nada local. Si hay
-  cambios locales sin mandar, "Actualizar página" los manda primero
-  para no perderlos. Tests: `test/respaldo-sync.test.js`.
+  HH:MM". Si algo falla, error en claro sin borrar nada local. Si
+  hay cambios locales sin mandar, "Actualizar página" los manda
+  primero para no perderlos. Tests: `test/respaldo-sync.test.js`.
+- **La página se actualiza sola (2026-12-08):** cada 30 segundos
+  (solo con la página visible) un sondeo trae lo último del servidor
+  y lo aplica sin que el dueño toque ningún botón. Arriba, en el
+  resumen "Hoy", se ve "Actualizado solo: DD/MM/AAAA HH:MM" (y "· se
+  aplicaron cambios del servidor" cuando el sondeo trajo algo nuevo).
+  Sin conexión, la línea queda con la última hora buena y no miente.
+  Tests: `test/respaldo-sync.test.js`.
 - **Firmas con firmados sin evento y detalle clicable (2026-12-08):**
   la sección Firmas también muestra los códigos con estado
   "firmado" aunque no tengan evento (la fecha sale del campo
@@ -258,6 +256,26 @@ veía en ningún lado. Ahora la página las sube solas al servidor:
   firmas del cliente como para códigos marcados con "Marcar firmado"
   por el dueño (que refresca Firmas). Tests:
   `test/firmas-detalle.test.js`.
+- **Historial: todos los clientes, con fotos y depósito
+  (2026-12-08):** la lista de Historial incluye a TODOS los
+  clientes conocidos (los del historial con pagos y los de los
+  códigos de aprobación, aunque todavía no hayan pagado nada), así
+  los firmados sin pagos (Kevin, Rosa María) también aparecen. Cada
+  cliente se ve como un icono redondo con su foto (la que subió en
+  su solicitud, puesta automáticamente) y su nombre; sin foto, un
+  círculo con sus iniciales. Al tocar el icono se abre TODO lo de él
+  en un solo lugar: su foto, su QR, los datos del depósito (banco y
+  cuenta), su historial (crédito y pagos cuota por cuota) y el
+  respaldo del garante, con clic para ver cada foto grande. Las
+  fotos se cargan del servidor (`/data/fotos/`, código SOL-XXXXXX);
+  si el cliente no tiene fotos, dice "Sin fotos". El código queda
+  ligado a su solicitud por el `solId`: viaja en el enlace de
+  aprobación, se guarda al importar el código del enlace y no se
+  borra al importar un respaldo que lo trae vacío; y si un préstamo
+  quedó sin ligar (por ejemplo Rosa María, PB1-002), el dueño puede
+  vincular o cambiar el código SOL-XXXXXX desde el mismo detalle.
+  Si el historial está vacío, no se rompe. Tests:
+  `test/firmas-detalle.test.js` y `test/respaldo-sync.test.js`.
 - **Resumen "Hoy" para el dueño (2026-12-08):** arriba de la página,
   solo modo dueño: quién paga hoy, quién está atrasado (con días de
   atraso), qué códigos faltan firmar (con hace cuánto esperan) y qué
@@ -266,11 +284,17 @@ veía en ningún lado. Ahora la página las sube solas al servidor:
   nada, dice "No hay nada pendiente hoy." Se actualiza al entrar
   como dueño y al sincronizar con el servidor. Tests:
   `test/firmas-detalle.test.js`.
-- **"Guardado ✓" junto al QR y al WhatsApp (2026-12-08):** en el
-  panel de cambiar el QR y en el de WhatsApp, una línea que dice
-  "Guardado ✓ DD/MM/AAAA HH:MM" cuando los ajustes quedan guardados
-  en el servidor (al guardar a mano o al sincronizar automático).
-  Tests: `test/respaldo-sync.test.js`.
+- **"Guardado en el servidor ✓" junto al QR y al WhatsApp
+  (2026-12-08):** en el panel de cambiar el QR y en el de WhatsApp,
+  una línea que dice "Guardado en el servidor ✓ DD/MM/AAAA HH:MM"
+  cuando los ajustes quedan guardados en el servidor. El gancho se
+  dispara de verdad al subir o cambiar el QR (POST `/api/qr-pago`)
+  y al agregar, quitar o restaurar un número de WhatsApp, y el panel
+  del QR ya no se cierra solo al subir (ahí mismo se ve el
+  guardado). Si no se guardó, error en claro. No hay botones de
+  guardar dentro de esas secciones: los botones van al final de la
+  página. Tests: `test/respaldo-sync.test.js` y
+  `test/ajustes-negocio.test.js`.
 - **Tasa por monto (2026-12-08):** la tasa de un préstamo nuevo sale
   del MONTO, no del nivel: hasta Bs 700, 8% mensual; de Bs 701 a
   Bs 2.500, 7%; de Bs 2.501 a Bs 5.000, 5,5%. El nivel
@@ -399,7 +423,7 @@ página los muestra a todos automáticamente:
 ```bash
 cd servidor-sqlite
 npm install
-npm test        # 189 pruebas: fusión, enlace del dominio, API, fotos de la solicitud, reglas de crédito, tramos de tasa, aviso de firma, vista de cliente, tramos en la calculadora y en la aprobación, garante obligatorio en la primera vez, menú final al pie, respaldo (carga con fusión y config), resguardo contra estado vacío del servidor, guardado manual en el servidor (Historial, pie y arriba), botones de arriba (Actualizar página; Guardar en servidor y actualizar página), Firmas con firmados sin evento y detalle clicable, resumen "Hoy" del dueño, "Guardado ✓" junto al QR y al WhatsApp, y persistencia SQLite
+npm test        # 207 pruebas: fusión, enlace del dominio, API, fotos de la solicitud, reglas de crédito, tramos de tasa, aviso de firma, vista de cliente, tramos en la calculadora y en la aprobación, garante obligatorio en la primera vez, menú final al pie, respaldo (carga con fusión y config, y el solId no se pierde al fusionar), resguardo contra estado vacío del servidor, guardado manual en el servidor (solo en el pie, al final de todo), botones generales solo al final (Actualizar página; Guardar en servidor y actualizar página), Firmas con firmados sin evento y detalle clicable, resumen "Hoy" del dueño, "Guardado en el servidor ✓" con fecha y hora junto al QR y al WhatsApp, actualización sola cada 30 segundos ("Actualizado solo: fecha y hora"), detalle del cliente con fotos de la solicitud y datos del depósito (caso Kevin PB1-003 / SOL-SB7U9F), lista de Historial con todos los clientes conocidos (también los firmados sin pagos), icono redondo con la foto del cliente, vincular fotos (SOL-XXXXXX) y solId en el enlace de aprobación, y persistencia SQLite
 npm start       # sirve en http://localhost:3000, base en datos/
 ```
 
@@ -618,8 +642,8 @@ negocio ya lo justifique.
 | `test/fotos.test.js` | Pruebas de las fotos de la solicitud (subida, listado, rechazos) |
 | `test/solicitud-garante.test.js` | Pruebas del garante obligatorio en la primera vez (bloqueo sin garante, texto de la solicitud) |
 | `test/menu-final.test.js` | Pruebas del menú final al pie (mismos enlaces que arriba, dueño solo en modo dueño) |
-| `test/respaldo-sync.test.js` | Pruebas del respaldo (descarga con config, carga con fusión, respaldo viejo sin config, archivo inválido), del resguardo contra estado vacío del servidor, del botón manual Guardar en el servidor (Historial, pie y arriba), de los botones de arriba (Actualizar página; Guardar en servidor y actualizar página) y del "Guardado ✓" junto al QR y al WhatsApp |
-| `test/firmas-detalle.test.js` | Pruebas de Firmas (firmados sin evento, detalle clicable con historial y fotos, cargar fotos) y del resumen "Hoy" del dueño |
+| `test/respaldo-sync.test.js` | Pruebas del respaldo (descarga con config, carga con fusión y el solId no se pierde al fusionar, respaldo viejo sin config, archivo inválido), del resguardo contra estado vacío del servidor, de los botones generales solo al final de todo (Actualizar página; Guardar en servidor y actualizar página), de la actualización sola cada 30 segundos ("Actualizado solo: fecha y hora") y del "Guardado en el servidor ✓" junto al QR y al WhatsApp |
+| `test/firmas-detalle.test.js` | Pruebas de Firmas (firmados sin evento, detalle clicable con historial y fotos, cargar fotos) y del resumen "Hoy" del dueño; del detalle del cliente con fotos de la solicitud y datos del depósito (caso Kevin PB1-003 / SOL-SB7U9F), de la lista de Historial con todos los clientes conocidos (también los firmados sin pagos), del icono redondo con la foto del cliente, de vincular fotos (SOL-XXXXXX) y del solId en el enlace de aprobación |
 | `railway.json` | Arranque y chequeo de salud para Railway |
 | `.env.example` | Variables para correr en local (`SQLITE_PATH`, `FOTOS_DIR`) |
 | `package.json` | Dependencias (`express` solo; SQLite viene en Node) y `npm test` / `npm start` |
