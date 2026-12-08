@@ -462,6 +462,7 @@ body.owner-mode .owner-banner{display:flex !important}
     <a href="#calculadora">Calculadora</a>
     <a href="#solicitud">Solicitud</a>
     <a href="#aprobacion" class="owner-only">Aprobación</a>
+    <a href="#firmas" class="owner-only">Firmas</a>
     <a href="#historial" class="owner-only">Historial</a>
     <a href="#firma">Planilla y firma</a>
     <a href="#pago">Pago y recibo</a>
@@ -472,7 +473,7 @@ body.owner-mode .owner-banner{display:flex !important}
 
 <div class="owner-banner" role="status">
   <div class="wrap">
-    <span><strong>Modo dueño activado.</strong> Estás viendo tus herramientas privadas: aprobación, historial de pagos, revisión de comprobantes, cambio de QR y cambio de WhatsApp. Tus clientes no ven esto.</span>
+    <span><strong>Modo dueño activado.</strong> Estás viendo tus herramientas privadas: aprobación, firmas, historial de pagos, revisión de comprobantes, cambio de QR y cambio de WhatsApp. Tus clientes no ven esto.</span>
     <a class="btn btn-gold" href="#historial">Ver historial de clientes</a>
     <button type="button" class="owner-exit" id="btnOwnerExitTop">Ver como cliente</button>
   </div>
@@ -483,44 +484,69 @@ body.owner-mode .owner-banner{display:flex !important}
 <section id="niveles">
   <div class="wrap">
     <div class="sec-head">
-      <p class="kicker">Tu puntaje, tu tasa</p>
-      <h2>¿Por qué unos pagan menos que otros?</h2>
-      <p>Como en Estados Unidos, donde la tasa depende del crédito de cada persona, acá tu costo mensual depende de tu puntaje interno de Préstamos Balas: tu historial de pagos, tu trabajo e ingresos y tus referencias. El que paga bien, paga menos. El puntaje es propio de Préstamos Balas — no se consulta el CIC de la ASFI, eso solo lo ven los bancos y las financieras — y la aprobación final siempre es personal.</p>
+      <p class="kicker">Tu puntaje, tu tope</p>
+      <h2>¿Cómo se define tu tasa?</h2>
+      <p>La tasa mensual depende del monto de tu préstamo: hasta Bs 700, 8% mensual total; de Bs 701 a Bs 2.500, 7%; y de Bs 2.501 a Bs 5.000, 5,5%. Tu puntaje interno de Préstamos Balas — tu historial de pagos, tu trabajo e ingresos y tus referencias — define cuánto te podemos prestar y hasta qué tope llegás. El puntaje es propio de Préstamos Balas — no se consulta el CIC de la ASFI, eso solo lo ven los bancos y las financieras — y la aprobación final siempre es personal.</p>
+      <p>Todo crédito se otorga según la evaluación final de Préstamos Balas, considerando los pagos a tiempo, los garantes y los ingresos del solicitante.</p>
     </div>
     <div class="levels">
       <article class="level level-bueno">
         <h3><span class="dot" aria-hidden="true"></span>Bueno</h3>
-        <p class="rate">5,5% <small>mensual total</small></p>
         <p class="max">Hasta Bs 5.000</p>
         <ul>
-          <li>Interés 2,34% + cargos 3,16% sobre el saldo</li>
           <li>Para clientes que ya pagaron a tiempo</li>
-          <li>El mejor precio de la casa</li>
+          <li>El mejor tope de la casa</li>
+          <li>A los 8 meses pagando a tiempo, pasás a Bueno</li>
         </ul>
       </article>
       <article class="level level-regular">
         <h3><span class="dot" aria-hidden="true"></span>Regular / Nuevo</h3>
-        <p class="rate">7% <small>mensual total</small></p>
         <p class="max">Hasta Bs 2.500</p>
         <ul>
-          <li>Interés 2,98% + cargos 4,02% sobre el saldo</li>
           <li>Así empieza todo cliente nuevo</li>
           <li>Pagando a tiempo, subís a Bueno</li>
+          <li>A los 6 meses, tu tope sube a Bs 2.500</li>
         </ul>
       </article>
       <article class="level level-malo">
         <h3><span class="dot" aria-hidden="true"></span>Malo</h3>
-        <p class="rate">8% <small>mensual total</small></p>
         <p class="max">Hasta Bs 1.000</p>
         <ul>
-          <li>Interés 3,4% + cargos 4,6% sobre el saldo</li>
           <li>Máximo 3 meses y con garante</li>
-          <li>Nunca más del 8%: se te presta menos, por menos tiempo</li>
+          <li>Se te presta menos, por menos tiempo</li>
+          <li>Con un garante que responda podés empezar a construir tu historial</li>
+        </ul>
+      </article>
+    </div>
+    <div class="sec-head" style="margin-top:26px">
+      <h3 style="margin:0">La tasa depende del monto</h3>
+      <p style="margin-top:6px">Costo total mensual: interés más cargos administrativos y de servicio, calculados sobre el saldo. Cuanto mayor es el monto, menor es la tasa.</p>
+    </div>
+    <div class="levels">
+      <article class="level level-malo">
+        <h3><span class="dot" aria-hidden="true"></span>Hasta Bs 700</h3>
+        <p class="rate">8% <small>mensual total</small></p>
+        <ul>
+          <li>Interés 3,4% + cargos 4,6% sobre el saldo</li>
+        </ul>
+      </article>
+      <article class="level level-regular">
+        <h3><span class="dot" aria-hidden="true"></span>Bs 701 a Bs 2.500</h3>
+        <p class="rate">7% <small>mensual total</small></p>
+        <ul>
+          <li>Interés 2,98% + cargos 4,02% sobre el saldo</li>
+        </ul>
+      </article>
+      <article class="level level-bueno">
+        <h3><span class="dot" aria-hidden="true"></span>Bs 2.501 a Bs 5.000</h3>
+        <p class="rate">5,5% <small>mensual total</small></p>
+        <ul>
+          <li>Interés 2,34% + cargos 3,16% sobre el saldo</li>
         </ul>
       </article>
     </div>
     <div class="note">
-      <strong>¿Y si el puntaje es muy bajo?</strong> Por ahora no se presta, pero no es un no para siempre: con un garante que responda y un monto chico podés empezar a construir tu historial. Cada cuota pagada a tiempo suma puntos para tu próximo préstamo. La primera vez, el préstamo es de hasta Bs 500: recién estás construyendo tu crédito con nosotros. Pagando a tiempo, a los 6 meses tu tope sube a Bs 2.500 y a los 8 meses pasás a Bueno.
+      <strong>¿Y si el puntaje es muy bajo?</strong> Por ahora no se presta, pero no es un no para siempre: con un garante que responda y un monto chico podés empezar a construir tu historial. Cada cuota pagada a tiempo suma puntos para tu próximo préstamo. La primera vez, el préstamo es de hasta Bs 700: recién estás construyendo tu crédito con nosotros. Pagando a tiempo, a los 6 meses tu tope sube a Bs 2.500 y a los 8 meses pasás a Bueno.
     </div>
   </div>
 </section>
@@ -547,7 +573,7 @@ body.owner-mode .owner-banner{display:flex !important}
     <div class="sec-head">
       <p class="kicker">Probá los números</p>
       <h2>Calculadora de cuotas</h2>
-      <p>Elegí el monto, el plazo y tu nivel. La cuota se calcula sobre el saldo que debés al inicio de cada mes: como el saldo baja con cada pago, la cuota también baja. Exactamente como sale en tu planilla.</p>
+      <p>Elegí el monto, el plazo y tu nivel de puntaje. La tasa depende del monto: hasta Bs 700, 8% mensual total; de Bs 701 a Bs 2.500, 7%; y de Bs 2.501 a Bs 5.000, 5,5%. Tu nivel define tu tope y si necesitás garante. La cuota se calcula sobre el saldo que debés al inicio de cada mes: como el saldo baja con cada pago, la cuota también baja. Exactamente como sale en tu planilla.</p>
     </div>
 
     <div class="calc">
@@ -567,22 +593,22 @@ body.owner-mode .owner-banner{display:flex !important}
             <div class="profile-picker" role="radiogroup" aria-label="Nivel de puntaje">
               <div class="profile-opt">
                 <input type="radio" name="perfil" id="p-bueno" value="bueno">
-                <label for="p-bueno"><span class="pdot" style="background:#2fbf71"></span><span class="pname">Bueno</span><span class="prate">5,5% · hasta Bs 5.000</span></label>
+                <label for="p-bueno"><span class="pdot" style="background:#2fbf71"></span><span class="pname">Bueno</span><span class="prate">hasta Bs 5.000</span></label>
               </div>
               <div class="profile-opt">
                 <input type="radio" name="perfil" id="p-regular" value="regular" checked>
-                <label for="p-regular"><span class="pdot" style="background:#e6b800"></span><span class="pname">Regular / Nuevo</span><span class="prate">7% · hasta Bs 2.500</span></label>
+                <label for="p-regular"><span class="pdot" style="background:#e6b800"></span><span class="pname">Regular / Nuevo</span><span class="prate">hasta Bs 2.500</span></label>
               </div>
               <div class="profile-opt">
                 <input type="radio" name="perfil" id="p-malo" value="malo">
-                <label for="p-malo"><span class="pdot" style="background:#e05244"></span><span class="pname">Malo</span><span class="prate">8% · hasta Bs 1.000</span></label>
+                <label for="p-malo"><span class="pdot" style="background:#e05244"></span><span class="pname">Malo</span><span class="prate">hasta Bs 1.000 · máx. 3 meses · con garante</span></label>
               </div>
             </div>
           </div>
           <div class="field" style="margin-top:18px">
             <label for="calcCarnet">¿Ya tenés un préstamo con nosotros? Escribí tu carnet para ver tu tope actual</label>
             <input type="text" id="calcCarnet" inputmode="numeric" placeholder="Tu número de carnet" autocomplete="off">
-            <p class="calc-etapa" id="calcEtapaInfo">¿Es tu primera vez? El primer préstamo es de hasta Bs 500, porque recién estás construyendo tu crédito con nosotros.</p>
+            <p class="calc-etapa" id="calcEtapaInfo">¿Es tu primera vez? El primer préstamo es de hasta Bs 700, porque recién estás construyendo tu crédito con nosotros.</p>
           </div>
           <div class="calc-warn" id="calcWarn" role="alert"></div>
         </div>
@@ -620,6 +646,7 @@ body.owner-mode .owner-banner{display:flex !important}
         </table>
       </div>
       <p class="glosa" id="glosa"></p>
+      <p class="glosa amortizable"><strong>Pago amortizable:</strong> cada cuota paga el interés del mes y una parte del capital. Si el cliente tiene el dinero, paga su cuota cada mes; y si tiene todo el capital, puede devolverlo antes de tiempo y terminar el préstamo.</p>
     </div>
   </div>
 </section>
@@ -817,9 +844,9 @@ body.owner-mode .owner-banner{display:flex !important}
         <div class="f"><label for="ap-perfil">Nivel aprobado *</label>
           <select id="ap-perfil" required>
             <option value="">Elegí el nivel…</option>
-            <option value="bueno">Bueno — 5,5% · hasta Bs 5.000</option>
-            <option value="regular">Regular / Nuevo — 7% · hasta Bs 2.500</option>
-            <option value="malo">Malo — 8% · hasta Bs 1.000 · máx. 3 meses · con garante</option>
+            <option value="bueno">Bueno — hasta Bs 5.000</option>
+            <option value="regular">Regular / Nuevo — hasta Bs 2.500</option>
+            <option value="malo">Malo — hasta Bs 1.000 · máx. 3 meses · con garante</option>
           </select>
         </div>
         <div class="f"><label for="ap-fecha">Fecha del primer vencimiento</label><input id="ap-fecha" type="date"><p class="hint">Viene llena sola con el mismo día del mes que viene: si aprobás el 15, la primera cuota vence el 15 del mes que viene y todas las demás, el 15 de cada mes. Cambiala solo si el primer pago va en otra fecha.</p></div>
@@ -922,6 +949,22 @@ body.owner-mode .owner-banner{display:flex !important}
   </div>
 </section>
 
+<!-- FIRMAS (SOLO DUEÑO) -->
+<section id="firmas" class="owner-only" style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="kicker">Solo para Préstamos Balas</p>
+      <h2>Firmas: quién firmó su planilla</h2>
+      <p>Cuando un cliente firma su planilla con su código, acá queda registrado con su nombre, su código y la fecha y hora de la firma. Si un cliente te dice «ya firmé» y no lo ves acá, todavía no firmó en la página: pedile que abra el enlace de su aprobación y toque «Aceptar y firmar mi planilla».</p>
+    </div>
+    <div class="form-card">
+      <div class="comp-list" id="firmasLista"></div>
+      <p class="hist-empty" id="firmasVacio">Todavía nadie firmó su planilla en la página.</p>
+      <p class="doc-status" id="firmasStatus" aria-live="polite"></p>
+    </div>
+  </div>
+</section>
+
 <!-- HISTORIAL DE PAGOS (SOLO DUEÑO) -->
 <section id="historial" class="owner-only" style="padding-top:0">
   <div class="wrap">
@@ -957,9 +1000,9 @@ body.owner-mode .owner-banner{display:flex !important}
           <div class="f"><label for="hp-nivel">Nivel del préstamo</label>
             <select id="hp-nivel">
               <option value="">Sin cargar…</option>
-              <option value="bueno">Bueno — 5,5% mensual total</option>
-              <option value="regular">Regular / Nuevo — 7% mensual total</option>
-              <option value="malo">Malo — 8% mensual total</option>
+              <option value="bueno">Bueno — hasta Bs 5.000</option>
+              <option value="regular">Regular / Nuevo — hasta Bs 2.500</option>
+              <option value="malo">Malo — hasta Bs 1.000 · máx. 3 meses · con garante</option>
             </select>
           </div>
           <div class="f"><label for="hp-fecha">Fecha del primer vencimiento</label><input id="hp-fecha" type="date"><p class="hint">Con esta fecha se calculan los vencimientos de todas las cuotas.</p></div>
@@ -1394,10 +1437,34 @@ body.owner-mode .owner-banner{display:flex !important}
     regular: { nombre:"Regular / Nuevo", total:0.07,  interes:0.0298, cargos:0.0402, max:2500, maxPlazo:12 },
     malo:    { nombre:"Malo",            total:0.08,  interes:0.034,  cargos:0.046,  max:1000, maxPlazo:3 }
   };
+  /* PERFILES se conserva con sus tasas como referencia heredada: es la
+     tasa que se aplica a los préstamos aprobados antes del 2026-12-08
+     que no guardaron su tasa en el registro. Para los préstamos nuevos
+     la tasa sale de TRAMOS_TASA, por el monto (ver punto 4 arriba). */
+  /* Tramos de tasa por monto (decisión de Yamal, 2026-12-08). La tasa
+     es el costo total mensual. El desglose interés/cargos mantiene la
+     proporción de la estructura del 8% (42,5% interés / 57,5% cargos):
+       8%   → interés 3,40% + cargos 4,60%
+       7%   → interés 2,98% + cargos 4,02%
+       5,5% → interés 2,34% + cargos 3,16% */
+  var TRAMOS_TASA = [
+    { hasta:700,  nombre:"Hasta Bs 700",        total:0.08,  interes:0.034,  cargos:0.046 },
+    { hasta:2500, nombre:"Bs 701 a Bs 2.500",   total:0.07,  interes:0.0298, cargos:0.0402 },
+    { hasta:5000, nombre:"Bs 2.501 a Bs 5.000", total:0.055, interes:0.0234, cargos:0.0316 }
+  ];
+  function pbTramoPara(monto){
+    var m = Number(monto) || 0;
+    if (m <= 0) return TRAMOS_TASA[0];
+    for (var i = 0; i < TRAMOS_TASA.length; i++){
+      if (m <= TRAMOS_TASA[i].hasta) return TRAMOS_TASA[i];
+    }
+    return TRAMOS_TASA[TRAMOS_TASA.length - 1];
+  }
   /* ---------- Reglas de crédito nuevas (decisión de Yamal, 2026-12-07) ----------
      1) Primera vez: un cliente sin ningún préstamo previo (ni código ni
-        historial con su carnet) solo puede pedir hasta Bs 500, y la página
-        le dice que es porque recién está construyendo su crédito.
+        historial con su carnet) solo puede pedir hasta Bs 700 (desde el
+        2026-12-08; antes Bs 500), y la página le dice que es porque
+        recién está construyendo su crédito.
      2) Un solo préstamo vigente por persona: con un préstamo activo
         (saldo restante mayor a cero, no anulado ni cancelado) no se puede
         abrir otro, ni con el mismo carnet ni con la misma cuenta de
@@ -1410,11 +1477,22 @@ body.owner-mode .owner-banner{display:flex !important}
         aprobación de Yamal. Los clientes actuales no se tocan: sus
         préstamos y condiciones quedan como están, y la progresión se
         calcula desde su historial ya registrado.
+     4) Tasa por monto (decisión de Yamal, 2026-12-08): la tasa de un
+        préstamo nuevo sale del MONTO, no del nivel. Hasta Bs 700: 8%
+        mensual; de Bs 701 a Bs 2.500: 7%; de Bs 2.501 a Bs 5.000: 5,5%.
+        El nivel (Bueno/Regular/Malo) sigue existiendo para la
+        evaluación, los topes y el garante, pero la tasa de la
+        calculadora, la planilla y la aprobación es la del tramo. El
+        desglose interés/cargos mantiene la proporción de la estructura
+        del 8% (3,4% interés + 4,6% cargos = 42,5% interés / 57,5%
+        cargos del total). Los préstamos aprobados antes de este cambio
+        conservan su tasa: si el registro guarda ti/tc se usa esa, y si
+        no la tiene se usa la tasa de su nivel (PERFILES), como antes.
      Este bloque es autocontenido (no usa document ni localStorage) para
      poder probarlo en Node: las funciones puras pbTopePara,
      pbPrestamoVigente y pbEvaluarSolicitud reciben los datos como
      parámetros. */
-  var TOPE_PRIMERA_VEZ = 500;
+  var TOPE_PRIMERA_VEZ = 700; // desde el 2026-12-08; antes era 500
   var TOPE_PROGRESO_6M = 2500;
   var MESES_PROGRESO_6 = 6;
   var MESES_PROGRESO_8 = 8;
@@ -1433,21 +1511,67 @@ body.owner-mode .owner-banner{display:flex !important}
     (pagos || []).forEach(function(pg){ if (pg.pago <= pg.venc) aTiempo++; });
     return total ? Math.round(aTiempo / total * 100) : null;
   }
-  /* Total a pagar de un plan (monto, plazo, nivel), con el mismo redondeo
-     de pbFilasPlanilla: la cuota de cada mes se redondea a centavos y se
-     suma. */
-  function pbTotalPlan(m, p, nv){
-    var pf = PERFILES[nv];
-    if (!pf || !(m > 0) || !(p >= 1)) return 0;
+  /* Total a pagar de un plan (monto, plazo, interés y cargos), con el
+     mismo redondeo de pbFilasPlanilla: la cuota de cada mes se redondea
+     a centavos y se suma. */
+  function pbTotalPlanTasas(m, p, interes, cargos){
+    if (!(m > 0) || !(p >= 1)) return 0;
     var capBase = Math.round((m / p) * 100) / 100;
     var saldo = m, total = 0;
     for (var i = 1; i <= p; i++){
       var cap = i < p ? capBase : Math.round((m - capBase * (p - 1)) * 100) / 100;
-      var cuota = Math.round((cap + saldo * pf.interes + saldo * pf.cargos) * 100) / 100;
+      var cuota = Math.round((cap + saldo * interes + saldo * cargos) * 100) / 100;
       total = Math.round((total + cuota) * 100) / 100;
       saldo = Math.round((saldo - cap) * 100) / 100;
     }
     return total;
+  }
+  /* Total a pagar de un plan con la tasa de su nivel (PERFILES): se
+     conserva para los préstamos aprobados antes del 2026-12-08, que no
+     guardaron su tasa en el registro. Para los préstamos nuevos se usa
+     pbTotalPlanTramo, que saca la tasa del tramo por monto. */
+  function pbTotalPlan(m, p, nv){
+    var pf = PERFILES[nv];
+    if (!pf || !(m > 0) || !(p >= 1)) return 0;
+    return pbTotalPlanTasas(m, p, pf.interes, pf.cargos);
+  }
+  /* Total a pagar de un plan nuevo: la tasa sale del tramo por monto. */
+  function pbTotalPlanTramo(m, p){
+    var t = pbTramoPara(m);
+    return pbTotalPlanTasas(m, p, t.interes, t.cargos);
+  }
+  /* Perfil de tasa para la planilla de un préstamo: si el préstamo
+     guardó su tasa (ti/tc, del tramo por monto al aprobarlo), se usa
+     esa; si no, la tasa de su nivel (PERFILES), como antes. */
+  function pbPerfilPlanilla(datos){
+    if (datos && datos.ti != null && datos.tc != null){
+      var t = pbTramoPara(datos.m);
+      return { nombre:t.nombre, total:Math.round((Number(datos.ti) + Number(datos.tc)) * 10000) / 10000, interes:Number(datos.ti), cargos:Number(datos.tc), max:5000, maxPlazo:12 };
+    }
+    return PERFILES[datos ? datos.nv : null];
+  }
+  /* ---------- Eventos de firma (notificación solo para el dueño) ----------
+     Decisión de Yamal, 2026-12-08: cuando un cliente firma su planilla
+     con su código, queda un evento { nombre, fecha, hora } guardado con
+     su código, en el estado sincronizado con el servidor, para que el
+     dueño lo vea desde cualquier aparato. Un código solo firma una vez:
+     el primer evento queda y los siguientes no lo pisan. */
+  function pbEventoFirmaValido(ev){
+    if (!ev || typeof ev !== "object") return false;
+    if (typeof ev.nombre !== "string") return false;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(ev.fecha || ""))) return false;
+    if (ev.hora !== "" && !/^\d{2}:\d{2}$/.test(String(ev.hora || ""))) return false;
+    return true;
+  }
+  function pbRegistrarEventoFirma(eventos, codigo, nombre, fecha, hora){
+    var out = {};
+    Object.keys(eventos || {}).forEach(function(k){ out[k] = eventos[k]; });
+    if (!/^PB1-\d+$/.test(String(codigo || ""))) return out;
+    if (out[codigo]) return out;
+    var ev = { nombre:String(nombre || ""), fecha:String(fecha || ""), hora:String(hora || "") };
+    if (!pbEventoFirmaValido(ev)) return out;
+    out[codigo] = ev;
+    return out;
   }
   /* Saldo restante de un préstamo aprobado (registro de codigosData):
      el total del plan menos lo ya pagado, cuando el plan del historial
@@ -1455,7 +1579,9 @@ body.owner-mode .owner-banner{display:flex !important}
      anterior, no se descuenta nada de este. */
   function pbSaldoRestante(reg, historial){
     if (!reg) return 0;
-    var total = pbTotalPlan(reg.m, reg.p, reg.nv);
+    var total = (reg.ti != null && reg.tc != null)
+      ? pbTotalPlanTasas(reg.m, reg.p, reg.ti, reg.tc)
+      : pbTotalPlan(reg.m, reg.p, reg.nv);
     var cli = (historial && historial.clientes) ? historial.clientes[pbDigitos(reg.ci)] : null;
     var pagado = 0;
     if (cli && cli.plan && Number(cli.plan.m) === Number(reg.m) && Number(cli.plan.p) === Number(reg.p) && cli.plan.nv === reg.nv){
@@ -1488,7 +1614,9 @@ body.owner-mode .owner-banner{display:flex !important}
     if (!mejor && dig && historial && historial.clientes){
       var cli = historial.clientes[dig];
       if (cli && cli.plan){
-        var totalH = pbTotalPlan(cli.plan.m, cli.plan.p, cli.plan.nv);
+        var totalH = (cli.plan.ti != null && cli.plan.tc != null)
+          ? pbTotalPlanTasas(cli.plan.m, cli.plan.p, cli.plan.ti, cli.plan.tc)
+          : pbTotalPlan(cli.plan.m, cli.plan.p, cli.plan.nv);
         var pagadoH = 0;
         (cli.pagos || []).forEach(function(pg){ pagadoH += pg.monto || 0; });
         var saldoH = Math.max(0, Math.round((totalH - pagadoH) * 100) / 100);
@@ -1563,8 +1691,8 @@ body.owner-mode .owner-banner{display:flex !important}
   }
   function textoEtapa(etapa){
     if (!etapa) return "";
-    if (etapa.etapa === "primera") return "Te ofrecemos hasta Bs 500 porque recién estás construyendo tu crédito con Préstamos Balas.";
-    if (etapa.etapa === "construyendo") return "Construyendo crédito: tu tope actual es de Bs 500." + (etapa.meses > 0 ? " Llevás " + etapa.meses + (etapa.meses === 1 ? " mes" : " meses") + " con nosotros." : "") + " Pagando a tiempo, a los 6 meses tu tope sube a Bs 2.500.";
+    if (etapa.etapa === "primera") return "Te ofrecemos hasta Bs 700 porque recién estás construyendo tu crédito con Préstamos Balas.";
+    if (etapa.etapa === "construyendo") return "Construyendo crédito: tu tope actual es de Bs 700." + (etapa.meses > 0 ? " Llevás " + etapa.meses + (etapa.meses === 1 ? " mes" : " meses") + " con nosotros." : "") + " Pagando a tiempo, a los 6 meses tu tope sube a Bs 2.500.";
     if (etapa.etapa === "progreso") return "Tope actual: Bs 2.500. El monto final depende de la aprobación de Préstamos Balas. Si seguís pagando a tiempo, a los 8 meses pasás a Bueno.";
     return "Bueno: tu tope actual es de Bs 5.000 (5,5% mensual).";
   }
@@ -1587,7 +1715,7 @@ body.owner-mode .owner-banner{display:flex !important}
   function calcular(){
     var p = perfil();
     // Tope por etapa de crédito: si el cliente escribió su carnet, su
-    // tope personal (primera vez Bs 500, progreso Bs 2.500, Bueno
+    // tope personal (primera vez Bs 700, progreso Bs 2.500, Bueno
     // Bs 5.000) limita además del tope del nivel elegido.
     var calcCarnetEl = document.getElementById("calcCarnet");
     var etapaCalc = null, topeEtapa = 0;
@@ -1605,7 +1733,7 @@ body.owner-mode .owner-banner{display:flex !important}
     if (monto > topeEfectivo){
       if (topeEtapa && topeEtapa < p.max){
         msgs.push(etapaCalc.primeraVez
-          ? "Te ofrecemos hasta Bs 500 porque recién estás construyendo tu crédito con Préstamos Balas. El monto se ajustó a ese tope."
+          ? "Te ofrecemos hasta Bs 700 porque recién estás construyendo tu crédito con Préstamos Balas. El monto se ajustó a ese tope."
           : "Tu tope actual es de " + fmt(topeEtapa) + ": el monto se ajustó a ese tope. El monto final depende de la aprobación de Préstamos Balas.");
       } else {
         msgs.push("Con el nivel " + p.nombre + " el máximo es " + fmt(p.max) + ": el monto se ajustó a ese tope. Para más, necesitarías un mejor puntaje.");
@@ -1615,7 +1743,7 @@ body.owner-mode .owner-banner{display:flex !important}
     var etapaInfoEl = document.getElementById("calcEtapaInfo");
     if (etapaInfoEl){
       etapaInfoEl.textContent = etapaCalc ? textoEtapa(etapaCalc)
-        : "¿Es tu primera vez? El primer préstamo es de hasta Bs 500, porque recién estás construyendo tu crédito con nosotros.";
+        : "¿Es tu primera vez? El primer préstamo es de hasta Bs 700, porque recién estás construyendo tu crédito con nosotros.";
     }
     if (plazo > p.maxPlazo){
       msgs.push("Con el nivel " + p.nombre + " el plazo máximo es de " + p.maxPlazo + " meses: el plazo se ajustó a ese tope.");
@@ -1626,11 +1754,14 @@ body.owner-mode .owner-banner{display:flex !important}
     if (msgs.length){ warn.innerHTML = msgs.join("<br>"); warn.classList.add("show"); } else { warn.classList.remove("show"); warn.innerHTML=""; }
 
     if (monto <= 0){ return; }
+    // La tasa sale del tramo por monto (decisión 2026-12-08), no del
+    // nivel: el nivel solo limita el tope y el plazo máximo.
+    var tramo = pbTramoPara(monto);
     var capital = monto / plazo;
     var saldo = monto, totInt = 0, totCar = 0, totCuota = 0, primera = 0, ultima = 0;
     var rows = "";
     for (var i = 1; i <= plazo; i++){
-      var inte = saldo * p.interes, car = saldo * p.cargos, cuota = capital + inte + car;
+      var inte = saldo * tramo.interes, car = saldo * tramo.cargos, cuota = capital + inte + car;
       if (i === 1) primera = cuota;
       ultima = cuota;
       totInt += inte; totCar += car; totCuota += cuota;
@@ -1642,22 +1773,22 @@ body.owner-mode .owner-banner{display:flex !important}
     document.getElementById("resPrimera").textContent = fmt(primera);
     document.getElementById("resUltima").textContent = fmt(ultima);
     document.getElementById("resCapital").textContent = fmt(capital) + " / mes";
-    document.getElementById("resInteres").textContent = fmtPct(p.interes) + " sobre el saldo";
-    document.getElementById("resCargos").textContent = fmtPct(p.cargos) + " sobre el saldo";
+    document.getElementById("resInteres").textContent = fmtPct(tramo.interes) + " sobre el saldo";
+    document.getElementById("resCargos").textContent = fmtPct(tramo.cargos) + " sobre el saldo";
     document.getElementById("resTotal").textContent = fmt(totCuota);
     document.getElementById("resCosto").textContent = fmt(totInt + totCar);
-    document.getElementById("cargosPct").textContent = "(" + fmtPct(p.cargos) + " mensual, sobre el saldo)";
+    document.getElementById("cargosPct").textContent = "(" + fmtPct(tramo.cargos) + " mensual, sobre el saldo)";
     // Desglose proporcional de cargos
     var ids = ["dUso","dSeg","dRec","dAdm"];
     DESGLOSE.forEach(function(d, idx){
-      var pct = p.cargos * (d[1] / 4.6);
+      var pct = tramo.cargos * (d[1] / 4.6);
       document.getElementById(ids[idx]).textContent = fmtPct(pct);
     });
     document.getElementById("glosa").innerHTML =
       "<strong>Glosa:</strong> La primera cuota de <strong>" + fmt(primera) + "</strong> tiene aplicados el interés del " +
-      fmtPct(p.interes) + " mensual más los cargos administrativos y de servicio del " + fmtPct(p.cargos) +
+      fmtPct(tramo.interes) + " mensual más los cargos administrativos y de servicio del " + fmtPct(tramo.cargos) +
       " mensual, correspondientes al uso de la página, seguimiento y recordatorios, recibo y gastos administrativos, calculados sobre el saldo de capital al inicio del mes. " +
-      "La última cuota es de <strong>" + fmt(ultima) + "</strong>, porque el saldo baja con cada pago. Costo total mensual del nivel " + p.nombre + ": " + fmtPct(p.total) + ".";
+      "La última cuota es de <strong>" + fmt(ultima) + "</strong>, porque el saldo baja con cada pago. Costo total mensual por el monto (" + tramo.nombre + "): " + fmtPct(tramo.total) + ".";
   }
 
   montoR.addEventListener("input", function(){ montoN.value = montoR.value; calcular(); });
@@ -1993,7 +2124,7 @@ body.owner-mode .owner-banner{display:flex !important}
       return;
     }
     /* Reglas de crédito: un solo préstamo vigente por persona y el tope
-       de su etapa (primera vez Bs 500). Si no se cumplen, la solicitud
+       de su etapa (primera vez Bs 700). Si no se cumplen, la solicitud
        no se arma y se le dice por qué. */
     var dSol = datosCredito();
     var evalSol = pbEvaluarSolicitud(parseFloat(val("f-monto")) || 0, val("f-carnet"), depCuenta, val("f-dep-titular"), dSol.codigos, dSol.historial, dSol.hoy);
@@ -2005,7 +2136,7 @@ body.owner-mode .owner-banner{display:flex !important}
           estadoSol.textContent = "Ya tenés un préstamo vigente con Préstamos Balas. Terminá de pagarlo y después podés pedir otro." + (evalSol.vigente.codigo ? " (" + evalSol.vigente.codigo + ", saldo restante " + fmt(evalSol.vigente.saldo) + ")." : "");
         } else if (evalSol.motivo === "tope" && evalSol.etapa){
           estadoSol.textContent = (evalSol.etapa.primeraVez || evalSol.etapa.etapa === "construyendo")
-            ? "Te ofrecemos hasta Bs 500 porque recién estás construyendo tu crédito con Préstamos Balas. Bajá el monto a Bs 500 o menos para armar tu solicitud."
+            ? "Te ofrecemos hasta Bs 700 porque recién estás construyendo tu crédito con Préstamos Balas. Bajá el monto a Bs 700 o menos para armar tu solicitud."
             : "Tu tope actual es de " + fmt(evalSol.etapa.tope) + ". Bajá el monto a ese tope o menos para armar tu solicitud. El monto final depende de la aprobación de Préstamos Balas.";
         } else {
           estadoSol.textContent = "Revisá el monto de tu solicitud.";
@@ -2765,7 +2896,7 @@ body.owner-mode .owner-banner{display:flex !important}
     if (!corto || !datos) return null;
     try {
       if (typeof codigosData === "object" && codigosData && !codigosData[corto]){
-        codigosData[corto] = { n: datos.n, ci: datos.ci, m: datos.m, p: datos.p, nv: datos.nv, f: datos.f || "", g: datos.g || "", db: datos.db || "", dc: datos.dc || "", dt: datos.dt || "", dq: datos.dq ? 1 : 0, sol: 0, emitido: hoyISO(), estado: "emitido", firmado: "" };
+        codigosData[corto] = { n: datos.n, ci: datos.ci, m: datos.m, p: datos.p, nv: datos.nv, f: datos.f || "", g: datos.g || "", db: datos.db || "", dc: datos.dc || "", dt: datos.dt || "", dq: datos.dq ? 1 : 0, ti: datos.ti, tc: datos.tc, sol: 0, emitido: hoyISO(), estado: "emitido", firmado: "" };
         codigosSave();
         try { renderCodigos(); } catch(e){}
       }
@@ -2835,7 +2966,7 @@ body.owner-mode .owner-banner{display:flex !important}
      documento, marcado como firmado con el código del cliente. */
   function r2(n){ return Math.round(n * 100) / 100; }
   function pbFilasPlanilla(datos){
-    var p = PERFILES[datos.nv];
+    var p = pbPerfilPlanilla(datos);
     var capBase = r2(datos.m / datos.p);
     var saldo = datos.m, filas = [], totI = 0, totC = 0, totQ = 0;
     for (var i = 1; i <= datos.p; i++){
@@ -2849,7 +2980,7 @@ body.owner-mode .owner-banner{display:flex !important}
     return { filas: filas, totI: totI, totC: totC, totQ: totQ, primera: filas[0].cuota, ultima: filas[filas.length - 1].cuota, perfil: p };
   }
   function planillaPDFBlob(datos, codigo, firmadaEl){
-    var p = PERFILES[datos.nv];
+    var p = pbPerfilPlanilla(datos);
     var plan = pbFilasPlanilla(datos);
     var doc = pbDoc();
     var M = doc.M, CW = doc.CW, CX = doc.W / 2;
@@ -2973,6 +3104,7 @@ body.owner-mode .owner-banner{display:flex !important}
     });
     doc.addY(23);
     doc.para([{ t: "Cada cuota paga una parte del capital más el interés y los cargos administrativos y de servicio del mes, calculados sobre el saldo inicial de ese mes. Pueden existir diferencias de Bs 0,01 por redondeo a centavos; la última cuota ajusta el capital restante para cerrar el saldo en Bs 0,00." }], { s: 7.5, lh: 10.5, c: PB_MUTED, after: 6 });
+    doc.para([{ t: "Pago amortizable: ", b: 1 }, { t: "cada cuota paga el interés del mes y una parte del capital. Si el cliente tiene el dinero, paga su cuota cada mes; y si tiene todo el capital, puede devolverlo antes de tiempo y terminar el préstamo." }], { s: 9, lh: 12.5, c: PB_INK, after: 6 });
     /* Resumen */
     var resSegs = [
       { t: "Resumen: ", b: 1 },
@@ -3125,6 +3257,11 @@ body.owner-mode .owner-banner{display:flex !important}
     if (d.dc) payload.dc = d.dc;
     if (d.dt) payload.dt = d.dt;
     if (d.dq) payload.dq = 1;
+    /* La tasa guardada (ti/tc, del tramo por monto) viaja en el enlace
+       SOLO si existe, para no cambiar el formato de las aprobaciones
+       viejas — esos códigos siguen verificando igual que antes. */
+    if (d.ti != null) payload.ti = d.ti;
+    if (d.tc != null) payload.tc = d.tc;
     payload.c = hashStr(JSON.stringify(payload) + "|PB-BALAS");
     var b64 = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
     return "PB1-" + b64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -3141,6 +3278,8 @@ body.owner-mode .owner-banner{display:flex !important}
     if (d.dc !== undefined) copia.dc = d.dc;
     if (d.dt !== undefined) copia.dt = d.dt;
     if (d.dq !== undefined) copia.dq = d.dq;
+    if (d.ti !== undefined) copia.ti = d.ti;
+    if (d.tc !== undefined) copia.tc = d.tc;
     if (hashStr(JSON.stringify(copia) + "|PB-BALAS") !== d.c) return null;
     if (!PERFILES[d.nv]) return null;
     return d;
@@ -3292,7 +3431,7 @@ body.owner-mode .owner-banner{display:flex !important}
         if (partes[0] === "firmar"){ r.estado = "firmado"; r.firmado = hoyISO(); }
         if (partes[0] === "anular"){ r.estado = "anulado"; }
         if (partes[0] === "pdf"){
-          var datosPdf = { n: r.n, ci: r.ci, m: r.m, p: r.p, nv: r.nv, f: r.f || "", g: r.g || "", db: r.db || "", dc: r.dc || "", dt: r.dt || "", dq: r.dq ? 1 : 0 };
+          var datosPdf = { n: r.n, ci: r.ci, m: r.m, p: r.p, nv: r.nv, f: r.f || "", g: r.g || "", db: r.db || "", dc: r.dc || "", dt: r.dt || "", dq: r.dq ? 1 : 0, ti: r.ti, tc: r.tc };
           var textoPdf = "Hola " + r.n + ", te envío tu planilla de Préstamos Balas ya FIRMADA con tu código " + partes[1] + ", tal como la aceptaste. Guardala como tu constancia.";
           compartirPDF(planillaPDFBlob(datosPdf, partes[1], fechaBonita(r.firmado || r.emitido || "")), "planilla-firmada-" + partes[1].toLowerCase() + "-prestamos-balas.pdf", textoPdf, "", null);
           return;
@@ -3524,8 +3663,8 @@ body.owner-mode .owner-banner{display:flex !important}
     if (soloDigitos(ci)){
       var et = etapaCreditoDe(ci);
       var txt = "";
-      if (et.etapa === "primera") txt = "<strong>Primera vez:</strong> tope Bs 500 — te ofrecemos hasta Bs 500 porque recién está construyendo su crédito con Préstamos Balas.";
-      else if (et.etapa === "construyendo") txt = "<strong>Construyendo crédito:</strong> tope actual Bs 500 (" + et.meses + (et.meses === 1 ? " mes" : " meses") + " desde su primer préstamo" + (et.pct !== null ? ", " + et.pct + "% a tiempo" : "") + ").";
+      if (et.etapa === "primera") txt = "<strong>Primera vez:</strong> tope Bs 700 — te ofrecemos hasta Bs 700 porque recién está construyendo su crédito con Préstamos Balas.";
+      else if (et.etapa === "construyendo") txt = "<strong>Construyendo crédito:</strong> tope actual Bs 700 (" + et.meses + (et.meses === 1 ? " mes" : " meses") + " desde su primer préstamo" + (et.pct !== null ? ", " + et.pct + "% a tiempo" : "") + ").";
       else if (et.etapa === "progreso") txt = "<strong>Tope actual: Bs 2.500</strong> (más de 6 meses y pagando a tiempo). El monto final depende de tu aprobación.";
       else txt = "<strong>Bueno:</strong> tope Bs 5.000, 5,5% mensual (más de 8 meses y pagando a tiempo).";
       var montoAp = parseFloat(val("ap-monto")) || 0;
@@ -3565,18 +3704,23 @@ body.owner-mode .owner-banner{display:flex !important}
     var esParcial = solicitado > 0 && monto < solicitado;
     var datos = { n: val("ap-nombre"), ci: val("ap-carnet"), m: monto, p: plazo, nv: clave, f: val("ap-fecha"), g: garante, db: val("ap-dep-banco"), dc: val("ap-dep-cuenta"), dt: val("ap-dep-titular"), dq: aprobDepQr };
     var p = PERFILES[clave];
+    /* La tasa sale del tramo por monto (decisión 2026-12-08), no del
+       nivel: se guarda en el registro (ti/tc) para que la planilla
+       conserve su tasa aunque cambien los tramos después. */
+    var tramo = pbTramoPara(monto);
+    datos.ti = tramo.interes; datos.tc = tramo.cargos;
     /* Código corto y secuencial: PB1-001, PB1-002… Nunca se repite. */
     var codigo = siguienteCodigo();
     ultimoCodigo = codigo;
     aprobDatosPDF = { datos: datos, codigo: codigo };
-    codigosData[codigo] = { n: datos.n, ci: datos.ci, m: monto, p: plazo, nv: clave, f: datos.f, g: garante, db: datos.db, dc: datos.dc, dt: datos.dt, dq: datos.dq, sol: solicitado, solId: (aprobSolNombre && aprobSolNombre === val("ap-nombre")) ? aprobSolId : "", emitido: hoyISO(), estado: "emitido", firmado: "" };
+    codigosData[codigo] = { n: datos.n, ci: datos.ci, m: monto, p: plazo, nv: clave, f: datos.f, g: garante, db: datos.db, dc: datos.dc, dt: datos.dt, dq: datos.dq, ti: tramo.interes, tc: tramo.cargos, sol: solicitado, solId: (aprobSolNombre && aprobSolNombre === val("ap-nombre")) ? aprobSolId : "", emitido: hoyISO(), estado: "emitido", firmado: "" };
     codigosSave();
     renderCodigos();
     var plan = construirPlanilla(datos);
     var resumen = (esParcial ? "APROBACIÓN PARCIAL — PRÉSTAMOS BALAS\n" : "APROBACIÓN — PRÉSTAMOS BALAS\n") +
       "Cliente: " + datos.n + " (CI " + datos.ci + ")\n" +
       (solicitado > 0 ? "Monto solicitado: " + fmt(solicitado) + "\n" : "") +
-      "Monto aprobado: " + fmt(monto) + " · Plazo: " + plazo + " meses · Nivel: " + p.nombre + " (" + fmtPct(p.total) + " mensual sobre el saldo)" +
+      "Monto aprobado: " + fmt(monto) + " · Plazo: " + plazo + " meses · Nivel: " + p.nombre + " · Tramo por monto " + tramo.nombre + " (" + fmtPct(tramo.total) + " mensual sobre el saldo)" +
       "\nTotal a pagar: " + fmt(plan.totCuota) + " (primera cuota " + fmt(plan.primera) + ", última " + fmt(plan.ultima) + ")" +
       "\nCódigo de firma: " + codigo +
       (esParcial ? "\nNota: se aprueba menos de lo pedido — el mensaje de WhatsApp ya incluye el texto de aprobación parcial." : "") +
@@ -3602,7 +3746,7 @@ body.owner-mode .owner-banner{display:flex !important}
     document.getElementById("apDocPlazo").textContent = plazo + (plazo === 1 ? " mes" : " meses");
     document.getElementById("apDocNivel").textContent = p.nombre;
     document.getElementById("apDocCodigo").textContent = codigo;
-    document.getElementById("apDocCosto").textContent = "Interés " + fmtPct(p.interes) + " + cargos " + fmtPct(p.cargos) + " = " + fmtPct(p.total) + " mensual sobre el saldo";
+    document.getElementById("apDocCosto").textContent = "Interés " + fmtPct(tramo.interes) + " + cargos " + fmtPct(tramo.cargos) + " = " + fmtPct(tramo.total) + " mensual sobre el saldo";
     var gRow = document.getElementById("apDocGaranteRow");
     if (garante){ document.getElementById("apDocGarante").textContent = garante; gRow.hidden = false; }
     else { gRow.hidden = true; }
@@ -3611,11 +3755,11 @@ body.owner-mode .owner-banner{display:flex !important}
     if (depTxt){ document.getElementById("apDocDep").textContent = depTxt; depRow.hidden = false; }
     else { depRow.hidden = true; }
     document.getElementById("apDocPlanillaBody").innerHTML = plan.rows;
-    document.getElementById("apDocThInt").textContent = "Interés " + fmtPct(p.interes);
-    document.getElementById("apDocThCar").textContent = "Cargos adm. y de servicio " + fmtPct(p.cargos);
+    document.getElementById("apDocThInt").textContent = "Interés " + fmtPct(tramo.interes);
+    document.getElementById("apDocThCar").textContent = "Cargos adm. y de servicio " + fmtPct(tramo.cargos);
     document.getElementById("apDocCargosBody").innerHTML = DESGLOSE.map(function(d){
-      return "<tr><td>" + d[0] + "</td><td>" + fmtPct(p.cargos * (d[1] / 4.6)) + "</td></tr>";
-    }).join("") + '<tr class="total"><td>Total cargos administrativos y de servicio</td><td>' + fmtPct(p.cargos) + "</td></tr>";
+      return "<tr><td>" + d[0] + "</td><td>" + fmtPct(tramo.cargos * (d[1] / 4.6)) + "</td></tr>";
+    }).join("") + '<tr class="total"><td>Total cargos administrativos y de servicio</td><td>' + fmtPct(tramo.cargos) + "</td></tr>";
     document.getElementById("apDocResumen").innerHTML = "<strong>Resumen:</strong> la primera cuota se pagará <strong>" + fmt(plan.primera) + "</strong> y la última cuota será de <strong>" + fmt(plan.ultima) + "</strong>. Total a pagar: <strong>" + fmt(plan.totCuota) + "</strong>.";
     document.getElementById("apDocFirmaNombre").textContent = datos.n;
     var linkFirma = enlaceFirma(codigo, datos);
@@ -3626,7 +3770,7 @@ body.owner-mode .owner-banner{display:flex !important}
       "Carnet de identidad: " + datos.ci,
       "Monto del préstamo: " + fmt(monto),
       "Plazo: " + plazo + " meses",
-      "Nivel: " + p.nombre + " — interés " + fmtPct(p.interes) + " + cargos " + fmtPct(p.cargos) + " = " + fmtPct(p.total) + " mensual sobre el saldo",
+      "Nivel: " + p.nombre + " · Tramo por monto " + tramo.nombre + " — interés " + fmtPct(tramo.interes) + " + cargos " + fmtPct(tramo.cargos) + " = " + fmtPct(tramo.total) + " mensual sobre el saldo",
       "Código de firma: " + codigo
     ].concat(garante ? ["Garante: " + garante] : [], depTxt ? ["Depósito a: " + depTxt] : [], [
       "",
@@ -3723,6 +3867,88 @@ body.owner-mode .owner-banner{display:flex !important}
     try { localStorage.setItem(FIRMAS_KEY, JSON.stringify(firmasData)); } catch(e){}
   }
   var firmasData = firmasLoad();
+  /* ---------- Eventos de firma (notificación solo para el dueño) ----------
+     Decisión de Yamal, 2026-12-08: cuando un cliente firma su planilla
+     con su código, queda un evento { nombre, fecha, hora } guardado con
+     su código. Los eventos suben al servidor con el resto del estado
+     (ver la capa con servidor al final del script) para que el dueño
+     los vea desde cualquier aparato, en la sección «Firmas» (solo
+     dueño). Un código solo firma una vez: el primer evento queda.
+     Los códigos firmados antes de este cambio no tienen evento: se
+     completa uno con la fecha de la firma ya registrada, para que el
+     dueño también los vea en la lista. */
+  var FIRMAS_EVENTOS_KEY = "pb_firmas_eventos_v1";
+  function firmasEventosLoad(){
+    try {
+      var raw = localStorage.getItem(FIRMAS_EVENTOS_KEY);
+      if (raw){ var d = JSON.parse(raw); if (d && typeof d === "object") return d; }
+    } catch(e){}
+    return {};
+  }
+  function firmasEventosSave(){
+    try { localStorage.setItem(FIRMAS_EVENTOS_KEY, JSON.stringify(firmasEventosData)); } catch(e){}
+  }
+  var firmasEventosData = firmasEventosLoad();
+  function registrarEventoFirma(codigo, nombre){
+    if (!codigo || firmasEventosData[codigo]){ renderFirmasEventos(); return; }
+    var d = new Date();
+    var hora = ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
+    firmasEventosData = pbRegistrarEventoFirma(firmasEventosData, codigo, nombre, hoyISO(), hora);
+    firmasEventosSave();
+    renderFirmasEventos();
+  }
+  function completarEventosFirmaDesdeFirmas(){
+    var cambio = false;
+    Object.keys(firmasData || {}).forEach(function(codigo){
+      var reg = (typeof codigosData === "object" && codigosData) ? codigosData[codigo] : null;
+      if (!reg || reg.estado !== "firmado") return;
+      if (firmasEventosData[codigo]) return;
+      var fecha = firmasData[codigo] || reg.firmado || "";
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(fecha))) return;
+      firmasEventosData = pbRegistrarEventoFirma(firmasEventosData, codigo, reg.n || "", fecha, "");
+      cambio = true;
+    });
+    if (cambio) firmasEventosSave();
+  }
+  /* Lista de firmas del panel del dueño (sección «Firmas», solo dueño):
+     la más reciente primero. El botón descarga la planilla firmada
+     completa de ese código, en PDF. */
+  function renderFirmasEventos(){
+    var cont = document.getElementById("firmasLista");
+    if (!cont) return;
+    var vacio = document.getElementById("firmasVacio");
+    var claves = Object.keys(firmasEventosData || {}).sort(function(a, b){
+      var ea = firmasEventosData[a], eb = firmasEventosData[b];
+      var ka = (ea.fecha || "") + " " + (ea.hora || "99:99");
+      var kb = (eb.fecha || "") + " " + (eb.hora || "99:99");
+      if (ka !== kb) return kb < ka ? -1 : 1;
+      return a < b ? -1 : 1;
+    });
+    if (vacio) vacio.style.display = claves.length ? "none" : "";
+    if (!claves.length){ cont.innerHTML = ""; return; }
+    cont.innerHTML = claves.map(function(k){
+      var ev = firmasEventosData[k];
+      var cuando = fechaBonita(ev.fecha) + (ev.hora ? " · " + ev.hora : "");
+      var reg = (typeof codigosData === "object" && codigosData) ? codigosData[k] : null;
+      var boton = reg
+        ? '<button type="button" class="btn btn-line btn-mini" data-firma-ver="' + esc(k) + '">Ver planilla firmada</button>'
+        : '<span class="ci-sub">La planilla todavía no está en este aparato.</span>';
+      return '<div class="codigo-item"><span class="ci-code">' + esc(k) + '</span>' +
+        '<span class="ci-main"><strong>' + esc(ev.nombre || "Cliente") + ' firmó</strong> — ' + esc(cuando) +
+        (reg ? '<span class="ci-sub">' + fmt(reg.m) + ' a ' + reg.p + (reg.p === 1 ? " mes" : " meses") + '</span>' : '') + '</span>' + boton + '</div>';
+    }).join("");
+    cont.querySelectorAll("[data-firma-ver]").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        var codigo = btn.getAttribute("data-firma-ver");
+        var r = (typeof codigosData === "object" && codigosData) ? codigosData[codigo] : null;
+        if (!r) return;
+        var datosPdf = { n: r.n, ci: r.ci, m: r.m, p: r.p, nv: r.nv, f: r.f || "", g: r.g || "", db: r.db || "", dc: r.dc || "", dt: r.dt || "", dq: r.dq ? 1 : 0, ti: r.ti, tc: r.tc };
+        descargarPDF(planillaPDFBlob(datosPdf, codigo, fechaBonita(r.firmado || r.emitido || "")), "planilla-firmada-" + codigo.toLowerCase() + "-prestamos-balas.pdf", document.getElementById("firmasStatus"), "Planilla firmada descargada en PDF.");
+      });
+    });
+  }
+  completarEventosFirmaDesdeFirmas();
+  renderFirmasEventos();
   var ultimaFirma = null;
   document.getElementById("btnFirmarCodigo").addEventListener("click", function(){
     var estado = document.getElementById("codigoStatus");
@@ -3736,7 +3962,7 @@ body.owner-mode .owner-banner{display:flex !important}
     var codigo = ext.corto;
     var regDatos = null;
     if (ext.datos){
-      regDatos = { n: ext.datos.n, ci: ext.datos.ci, m: ext.datos.m, p: ext.datos.p, nv: ext.datos.nv, f: ext.datos.f || "", g: ext.datos.g || "", db: ext.datos.db || "", dc: ext.datos.dc || "", dt: ext.datos.dt || "", dq: ext.datos.dq ? 1 : 0 };
+      regDatos = { n: ext.datos.n, ci: ext.datos.ci, m: ext.datos.m, p: ext.datos.p, nv: ext.datos.nv, f: ext.datos.f || "", g: ext.datos.g || "", db: ext.datos.db || "", dc: ext.datos.dc || "", dt: ext.datos.dt || "", dq: ext.datos.dq ? 1 : 0, ti: ext.datos.ti, tc: ext.datos.tc };
       if (codigo) importarCodigoEnlace(codigo, ext.datos);
     }
     exito.classList.remove("show");
@@ -3790,6 +4016,10 @@ body.owner-mode .owner-banner{display:flex !important}
       codigosSave();
       renderCodigos();
     }
+    /* Aviso solo para el dueño: queda el evento de firma (nombre,
+       código, fecha y hora) en el estado sincronizado, para que
+       Yamal lo vea en la sección «Firmas» desde cualquier aparato. */
+    registrarEventoFirma(codigo, reg ? reg.n : "");
     ultimaFirma = { codigo: codigo, reg: reg, fecha: hoyISO() };
     estado.textContent = "";
     document.getElementById("firmaExitoTexto").textContent = reg
@@ -3812,7 +4042,7 @@ body.owner-mode .owner-banner{display:flex !important}
   function firmadaPDFBlob(){
     var f = ultimaFirma;
     if (f.reg){
-      return planillaPDFBlob({ n: f.reg.n, ci: f.reg.ci, m: f.reg.m, p: f.reg.p, nv: f.reg.nv, f: f.reg.f || "", g: f.reg.g || "", db: f.reg.db || "", dc: f.reg.dc || "", dt: f.reg.dt || "", dq: f.reg.dq ? 1 : 0 }, f.codigo, fechaBonita(f.fecha));
+      return planillaPDFBlob({ n: f.reg.n, ci: f.reg.ci, m: f.reg.m, p: f.reg.p, nv: f.reg.nv, f: f.reg.f || "", g: f.reg.g || "", db: f.reg.db || "", dc: f.reg.dc || "", dt: f.reg.dt || "", dq: f.reg.dq ? 1 : 0, ti: f.reg.ti, tc: f.reg.tc }, f.codigo, fechaBonita(f.fecha));
     }
     var doc = pbDoc();
     doc.newPage(true);
@@ -4196,7 +4426,7 @@ body.owner-mode .owner-banner{display:flex !important}
     if (ya) return "La cuota Nº " + it.cuota + " ya estaba registrada en el historial de " + cli.nombre + ": no se duplicó.";
     var plan = null;
     var reg = it.codigo ? codigosData[it.codigo] : null;
-    if (reg) plan = { m: reg.m, p: reg.p, nv: reg.nv, f: reg.f || "" };
+    if (reg) plan = { m: reg.m, p: reg.p, nv: reg.nv, f: reg.f || "", ti: reg.ti, tc: reg.tc };
     if (!plan && cli.plan) plan = cli.plan;
     var vencISO = it.fecha;
     if (plan){
@@ -4587,9 +4817,9 @@ body.owner-mode .owner-banner{display:flex !important}
     return { total: total, aTiempo: aTiempo, tarde: total - aTiempo, suma: suma, pct: pct, puntaje: puntaje, nivel: nivel };
   }
   function planillaDePlan(plan){
-    var p = PERFILES[plan.nv];
+    var p = pbPerfilPlanilla(plan);
     if (!p) return null;
-    var pb = pbFilasPlanilla({ m: plan.m, p: plan.p, nv: plan.nv, f: plan.f || "" });
+    var pb = pbFilasPlanilla({ m: plan.m, p: plan.p, nv: plan.nv, f: plan.f || "", ti: plan.ti, tc: plan.tc });
     var filas = pb.filas.map(function(f){
       return { n: f.n, venc: f.venc, cuota: f.cuota, saldoDespues: f.restante, saldoInicial: f.saldo, capital: f.capital, interes: f.interes, cargos: f.cargos };
     });
@@ -4778,7 +5008,10 @@ body.owner-mode .owner-banner{display:flex !important}
           histFormStatus.textContent = "Los datos del préstamo están incompletos: para guardarlos hacen falta el monto, el plazo y el nivel. Si no, dejalos todos vacíos.";
           return;
         }
-        planNuevo = { m: planMonto, p: planPlazo, nv: planNivel, f: planFecha };
+        /* El plan nuevo guarda su tasa del tramo por monto, para que
+           su planilla conserve la tasa aunque cambien los tramos. */
+        var tramoPlan = pbTramoPara(planMonto);
+        planNuevo = { m: planMonto, p: planPlazo, nv: planNivel, f: planFecha, ti: tramoPlan.interes, tc: tramoPlan.cargos };
       }
 
       var cli = histData.clientes[carnetKey];
@@ -4799,7 +5032,7 @@ body.owner-mode .owner-banner{display:flex !important}
   }
 
   document.getElementById("btnDescargarRespaldo").addEventListener("click", function(){
-    var texto = JSON.stringify({ app: "prestamos-balas", tipo: "historial-de-pagos", version: 4, clientes: histData.clientes, codigos: codigosData, comprobantes: compData, firmas: firmasData }, null, 2);
+    var texto = JSON.stringify({ app: "prestamos-balas", tipo: "historial-de-pagos", version: 5, clientes: histData.clientes, codigos: codigosData, comprobantes: compData, firmas: firmasData, firmasEventos: firmasEventosData }, null, 2);
     descargarTexto(texto, "respaldo-historial-prestamos-balas.json");
     histBackupStatus.textContent = "Respaldo descargado: guardalo en un lugar seguro (tu correo, tu nube o una memoria).";
   });
@@ -4829,6 +5062,11 @@ body.owner-mode .owner-banner{display:flex !important}
         if (d.firmas && typeof d.firmas === "object"){
           firmasData = d.firmas;
           firmasSave();
+        }
+        if (d.firmasEventos && typeof d.firmasEventos === "object"){
+          firmasEventosData = d.firmasEventos;
+          firmasEventosSave();
+          renderFirmasEventos();
         }
         histBackupStatus.textContent = "Respaldo restaurado: el historial de este teléfono ahora es el del archivo cargado" + (d.codigos ? ", con su registro de códigos de firma" : "") + (d.comprobantes ? " y sus comprobantes en revisión." : ".");
       } catch(e){
@@ -4885,7 +5123,7 @@ body.owner-mode .owner-banner{display:flex !important}
          firma pegado acá): la consulta funciona en cualquier aparato. */
       if (corto) importarCodigoEnlace(corto, extH.datos);
       regC = corto ? (codigosData[corto] || null) : null;
-      plan = { m: extH.datos.m, p: extH.datos.p, nv: extH.datos.nv, f: extH.datos.f || "" };
+      plan = { m: extH.datos.m, p: extH.datos.p, nv: extH.datos.nv, f: extH.datos.f || "", ti: extH.datos.ti, tc: extH.datos.tc };
       carnetDelCodigo = soloDigitos(extH.datos.ci);
       nombreDelCodigo = extH.datos.n;
     } else if (corto){
@@ -4894,7 +5132,7 @@ body.owner-mode .owner-banner{display:flex !important}
         consultaStatus.textContent = "Ese código de aprobación no está registrado en este teléfono. Recordá: esta consulta muestra lo registrado en este teléfono; el registro oficial lo lleva Préstamos Balas. Revisá el código, tal como te llegó por WhatsApp.";
         return;
       }
-      plan = { m: regC.m, p: regC.p, nv: regC.nv, f: regC.f || "" };
+      plan = { m: regC.m, p: regC.p, nv: regC.nv, f: regC.f || "", ti: regC.ti, tc: regC.tc };
       carnetDelCodigo = soloDigitos(regC.ci);
       nombreDelCodigo = regC.n;
     } else if (codigoTxt.replace(/\s+/g, "").indexOf("PB1-") === 0){
@@ -4903,7 +5141,7 @@ body.owner-mode .owner-banner{display:flex !important}
         consultaStatus.textContent = "Ese código de aprobación no es válido. Copialo completo, tal como te llegó por WhatsApp, y probá de nuevo.";
         return;
       }
-      plan = { m: d.m, p: d.p, nv: d.nv, f: d.f || "" };
+      plan = { m: d.m, p: d.p, nv: d.nv, f: d.f || "", ti: d.ti, tc: d.tc };
       carnetDelCodigo = soloDigitos(d.ci);
       nombreDelCodigo = d.n;
     } else {
@@ -4930,9 +5168,9 @@ body.owner-mode .owner-banner{display:flex !important}
       : "Todavía no hay pagos registrados en este teléfono para este préstamo.";
     var etapaC = etapaCreditoDe(carnetKey);
     document.getElementById("cResEtapa").textContent = etapaC.etapa === "primera"
-      ? "Tu tope actual es de Bs 500: es tu primer préstamo con nosotros, estás construyendo tu crédito."
+      ? "Tu tope actual es de Bs 700: es tu primer préstamo con nosotros, estás construyendo tu crédito."
       : etapaC.etapa === "construyendo"
-      ? "Tu tope actual es de Bs 500. Pagando a tiempo, a los 6 meses sube a Bs 2.500."
+      ? "Tu tope actual es de Bs 700. Pagando a tiempo, a los 6 meses sube a Bs 2.500."
       : etapaC.etapa === "progreso"
       ? "Tu tope actual es de Bs 2.500. El monto final depende de la aprobación de Préstamos Balas."
       : "Nivel Bueno: tu tope actual es de Bs 5.000 (5,5% mensual).";
@@ -5042,11 +5280,13 @@ body.owner-mode .owner-banner{display:flex !important}
 
   var _codigosSave = codigosSave;
   var _firmasSave = firmasSave;
+  var _firmasEventosSave = firmasEventosSave;
   var _compSave = compSave;
   var _histSave = histSave;
 
   codigosSave = function(){ _codigosSave(); pbMarcarCambio(); };
   firmasSave = function(){ _firmasSave(); pbMarcarCambio(); };
+  firmasEventosSave = function(){ _firmasEventosSave(); pbMarcarCambio(); };
   compSave = function(){ _compSave(); pbMarcarCambio(); };
   histSave = function(){ _histSave(); pbMarcarCambio(); };
 
@@ -5060,6 +5300,7 @@ body.owner-mode .owner-banner{display:flex !important}
     if (!res || typeof res !== "object") return;
     if (res.codigos && typeof res.codigos === "object") codigosData = res.codigos;
     if (res.firmas && typeof res.firmas === "object") firmasData = res.firmas;
+    if (res.firmasEventos && typeof res.firmasEventos === "object") firmasEventosData = res.firmasEventos;
     if (res.comprobantes && res.comprobantes.items) compData = res.comprobantes;
     if (res.historial && res.historial.clientes) histData = res.historial;
     if (res.config && typeof res.config === "object" && typeof pbFusionarConfig === "function" && typeof configData !== "undefined"){
@@ -5071,8 +5312,10 @@ body.owner-mode .owner-banner{display:flex !important}
       }
     }
     if (typeof res.version === "number") PB_SERVIDOR.version = res.version;
-    _codigosSave(); _firmasSave(); _compSave(); _histSave();
+    _codigosSave(); _firmasSave(); _firmasEventosSave(); _compSave(); _histSave();
+    try { completarEventosFirmaDesdeFirmas(); } catch(e){}
     try { renderCodigos(); } catch(e){}
+    try { renderFirmasEventos(); } catch(e){}
     try { renderHistorial(); } catch(e){}
     try { renderComprobantes(); } catch(e){}
     try { renderReciboEstado(); } catch(e){}
@@ -5082,7 +5325,7 @@ body.owner-mode .owner-banner{display:flex !important}
     if (pbEnvioEnCurso) { pbEnvioPendiente = true; return; }
     pbEnvioEnCurso = true;
     pbCambiosLocales = false;
-    fetch("/api/estado", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ codigos: codigosData, firmas: firmasData, comprobantes: compData, historial: histData, config: configData }) })
+    fetch("/api/estado", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ codigos: codigosData, firmas: firmasData, firmasEventos: firmasEventosData, comprobantes: compData, historial: histData, config: configData }) })
       .then(function(r){ if (!r.ok) throw new Error("http " + r.status); return r.json(); })
       .then(function(res){
         PB_SERVIDOR.activo = true;
