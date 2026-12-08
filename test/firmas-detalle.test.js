@@ -401,3 +401,427 @@ test("resumen Hoy: se actualiza al entrar como dueño y al sincronizar", () => {
   assert.ok(l !== -1, "al aplicar lo del servidor se tiene que actualizar el resumen Hoy");
   assert.ok(html.includes('<section id="resumen-hoy" class="owner-only">'), "el resumen Hoy tiene que ser solo dueño");
 });
+
+/* ===== Caso Kevin: fotos y depósito en el detalle (punto 3) ==========
+   Datos reales confirmados por Yamal, 2026-12-08: Kevin Alejandro Vaca
+   Balcazar, solicitud SOL-SB7U9F, código PB1-003. Fotos que adjuntó:
+   carnet anverso, carnet reverso, foto actual y QR para el depósito.
+   Depósito: BCP cuenta 20151654568312, titular Kevin Alejandro Vaca
+   Balcazar. El dueño vio las fotos en Aprobación al aprobar, pero
+   después de aprobar y lanzar el código ya no las veía en ningún lado:
+   el detalle tiene que mostrar las fotos y los datos del depósito. */
+
+function codigoKevin(extra) {
+  return codigo(
+    "Kevin Alejandro Vaca Balcazar", "11398002", 700, 3, "malo",
+    "firmado", "2026-12-08",
+    Object.assign(
+      { f: "2027-01-08", g: "Yamal Nallar", db: "Bcp", dc: "20151654568312", dt: "Kevin alejandro vaca balcazar", dq: 1, solId: "SOL-SB7U9F", sol: 700, emitido: "2026-12-08" },
+      extra || {}
+    )
+  );
+}
+
+function fotosKevin() {
+  return [
+    { rol: "carnet-frente", url: "/api/foto/SOL-SB7U9F/carnet-frente" },
+    { rol: "carnet-reverso", url: "/api/foto/SOL-SB7U9F/carnet-reverso" },
+    { rol: "foto-actual", url: "/api/foto/SOL-SB7U9F/foto-actual" },
+    { rol: "qr-deposito", url: "/api/foto/SOL-SB7U9F/qr-deposito" },
+  ];
+}
+
+test("Kevin (PB1-003): el detalle muestra las fotos de su solicitud y los datos del depósito", () => {
+  const { ctx, registro } = prepararFirmas({
+    codigos: { "PB1-003": codigoKevin() },
+  });
+  vm.runInContext("renderFirmasEventos();", ctx);
+  const html = registro.firmasLista.innerHTML;
+  assert.ok(html.includes('data-fotos-sol="SOL-SB7U9F"'), "el detalle no trae el contenedor de fotos de SOL-SB7U9F");
+  assert.ok(html.includes("Depósito del préstamo"), "falta el bloque de depósito");
+  assert.ok(html.includes("Bcp"), "falta el banco del depósito");
+  assert.ok(html.includes("20151654568312"), "falta la cuenta del depósito");
+  assert.ok(html.includes("Kevin alejandro vaca balcazar"), "falta el titular del depósito");
+  assert.ok(html.includes("QR de depósito"), "falta el QR de depósito");
+  assert.ok(html.includes("Vincular o cambiar el código de fotos"), "falta el control para vincular fotos");
+});
+
+test("Kevin: al abrir el detalle se cargan sus 4 fotos (carnet, foto actual y QR)", async () => {
+  const { ctx, ponerFotos, llamadasFetch } = prepararFirmas({
+    codigos: { "PB1-003": codigoKevin() },
+  });
+  ponerFotos(fotosKevin());
+  const cont = crearContenedorFotos("SOL-SB7U9F");
+  const det = crearDivDetalle("det-firma-PB1-003");
+  det.querySelectorAll = (sel) => sel === "[data-fotos-sol]" ? [cont] : [];
+  ctx.det = det;
+  vm.runInContext("cargarFotosDe(det);", ctx);
+  await esperar();
+  assert.ok(llamadasFetch.includes("/api/fotos/SOL-SB7U9F"), "no se pidieron las fotos de SOL-SB7U9F al servidor");
+  for (const f of fotosKevin()) {
+    assert.ok(cont.innerHTML.includes(f.url), "la foto " + f.rol + " no apareció en el detalle");
+  }
+});
+
+test("fotosSolHTML: cada foto lleva su rótulo (carnet, foto actual, QR de depósito, garante)", () => {
+  const ctx = { console };
+  vm.createContext(ctx);
+  correrSlice(ctx, "  function esc(s){", "  function statsDe(cli){");
+  correrSlice(ctx, "  var ETIQUETAS_ROL = {", "  /* Mostrar las fotos de una solicitud");
+  const html = vm.runInContext(`fotosSolHTML([
+    { rol: "carnet-frente", url: "u1" },
+    { rol: "carnet-reverso", url: "u2" },
+    { rol: "foto-actual", url: "u3" },
+    { rol: "qr-deposito", url: "u4" },
+    { rol: "garante-carnet-frente", url: "u5" },
+    { rol: "garante-carnet-reverso", url: "u6" },
+    { rol: "garante-foto", url: "u7" },
+  ]);`, ctx);
+  assert.ok(html.includes("Carnet — frente"), "falta el rótulo del carnet anverso");
+  assert.ok(html.includes("Carnet — atrás"), "falta el rótulo del carnet reverso");
+  assert.ok(html.includes("Foto actual"), "falta el rótulo de la foto actual");
+  assert.ok(html.includes("QR de depósito"), "falta el rótulo del QR de depósito");
+  assert.ok(html.includes("Garante — carnet frente"), "falta el rótulo del carnet del garante");
+  assert.ok(html.includes("Garante — carnet atrás"), "falta el rótulo del reverso del carnet del garante");
+  assert.ok(html.includes("Garante — foto"), "falta el rótulo de la foto del garante");
+  assert.ok(html.includes('alt="Foto de la solicitud: qr-deposito"'), "falta el atributo de rol del QR");
+  // Tocar una foto la abre grande en una pestaña nueva.
+  assert.ok(html.includes('target="_blank"'), "el clic para ver grande no está cableado");
+  assert.ok(html.includes('href="u4"'), "falta el enlace de la foto del QR");
+});
+
+/* ---- Historial: icono redondo, lista completa y vincular fotos ---- */
+
+function crearBotonDetalleHist(carnet) {
+  const b = {
+    _attrs: { "data-detalle": carnet },
+    _flecha: { textContent: "▾" },
+    listeners: {},
+    addEventListener(tipo, fn) { b.listeners[tipo] = fn; },
+    getAttribute(nombre) { return b._attrs[nombre] || null; },
+    querySelector(sel) { return sel === ".hi-flecha" ? b._flecha : null; },
+    click() { if (b.listeners.click) b.listeners.click(); },
+  };
+  return b;
+}
+
+function crearAvatarFake(solId, texto) {
+  const sp = {
+    _attrs: { "data-avatar-sol": solId },
+    _html: texto,
+    classList: { remove() { /* quita el círculo de iniciales al poner la foto */ } },
+    getAttribute(n) { return sp._attrs[n] || null; },
+    setAttribute(n, v) { sp._attrs[n] = v; },
+    get innerHTML() { return sp._html; },
+    set innerHTML(v) { sp._html = String(v); },
+  };
+  return sp;
+}
+
+function crearContenedorFotos(solId) {
+  const cont = {
+    _attrs: { "data-fotos-sol": solId },
+    _html: "",
+    getAttribute(n) { return cont._attrs[n] || null; },
+    setAttribute(n, v) { cont._attrs[n] = v; },
+    get innerHTML() { return cont._html; },
+    set innerHTML(v) { cont._html = String(v); },
+  };
+  return cont;
+}
+
+/* Contenedor de Historial: al asignar innerHTML parsea los botones de
+   detalle, los divs de detalle y los iconos redondos (avatar) de cada
+   cliente, como haría el navegador. */
+function crearContenedorHistorial(registro) {
+  const cont = {
+    _html: "",
+    _botonesDetalle: [],
+    _avatares: [],
+    style: {},
+    set innerHTML(v) {
+      cont._html = String(v);
+      cont._botonesDetalle = [];
+      cont._avatares = [];
+      let m;
+      const reDet = /data-detalle="([^"]+)"/g;
+      while ((m = reDet.exec(cont._html))) cont._botonesDetalle.push(crearBotonDetalleHist(m[1]));
+      const reDiv = /id="(det-[^"]+)"([^>]*)>/g;
+      while ((m = reDiv.exec(cont._html))) {
+        const id = m[1];
+        if (!registro[id]) registro[id] = crearDivDetalle(id);
+        registro[id].hidden = /\bhidden\b/.test(m[2]);
+      }
+      const reAv = /<span class="cli-avatar[^>]*>([\s\S]*?)<\/span>/g;
+      while ((m = reAv.exec(cont._html))) {
+        const sol = /data-avatar-sol="([^"]+)"/.exec(m[0]);
+        if (sol) cont._avatares.push(crearAvatarFake(sol[1], m[1]));
+      }
+    },
+    get innerHTML() { return cont._html; },
+    querySelectorAll(sel) {
+      if (sel === "[data-detalle]") return cont._botonesDetalle;
+      if (sel === "[data-borrar]") return [];
+      if (sel === "[data-vincular-sol]") return [];
+      return [];
+    },
+  };
+  return cont;
+}
+
+function prepararHistorial(datos) {
+  const registro = {};
+  const llamadasFetch = [];
+  let fotosPorSol = datos.fotosSol || {};
+  const ctx = {
+    console,
+    document: {
+      getElementById(id) {
+        if (id === "histClientes") {
+          if (!registro.histClientes) registro.histClientes = crearContenedorHistorial(registro);
+          return registro.histClientes;
+        }
+        if (registro[id]) return registro[id];
+        registro[id] = crearElementoGenerico(id);
+        return registro[id];
+      },
+      querySelectorAll(sel) {
+        const m = /^\[data-avatar-sol="([^"]+)"\]$/.exec(sel);
+        if (m) return (registro.histClientes ? registro.histClientes._avatares : []).filter((a) => a.getAttribute("data-avatar-sol") === m[1]);
+        if (sel === "[data-avatar-sol]") return registro.histClientes ? registro.histClientes._avatares : [];
+        return [];
+      },
+    },
+    fetch: async (url) => {
+      llamadasFetch.push(url);
+      const m = /^\/api\/fotos\/(SOL-[A-Za-z0-9]+)$/.exec(url);
+      if (m) return { ok: true, json: async () => ({ fotos: fotosPorSol[m[1]] || [] }) };
+      return { ok: true, json: async () => ({ fotos: [] }) };
+    },
+    localStorage: {
+      getItem() { return null; },
+      setItem() {},
+      removeItem() {},
+    },
+    window: {},
+    setTimeout(fn) { return 0; },
+    setInterval(fn) { return 0; },
+    codigosData: datos.codigos || {},
+    firmasData: {},
+    firmasEventosData: {},
+    compData: { items: [] },
+    histData: datos.histData || { clientes: {} },
+    codigosSave() {},
+    firmasSave() {},
+    firmasEventosSave() {},
+    compSave() {},
+    histSave() {},
+    PERFILES: { malo: { nombre: "Malo" }, regular: { nombre: "Regular" }, bueno: { nombre: "Bueno" } },
+    pbPerfilPlanilla() { return { nombre: "Regular" }; },
+    /* Filas mensuales simples desde la primera fecha del plan: alcanza
+       para probar el resumen Hoy y el detalle del cliente. */
+    pbFilasPlanilla(d) {
+      const filas = [];
+      const base = new Date((d.f || hoyISOReal()) + "T00:00:00Z");
+      for (let i = 1; i <= d.p; i++) {
+        const dt = new Date(Date.UTC(base.getUTCFullYear(), base.getUTCMonth() + (i - 1), base.getUTCDate()));
+        filas.push({ n: i, venc: dt.toISOString().slice(0, 10), cuota: 100, restante: 0, saldo: d.m, capital: 50, interes: 30, cargos: 20 });
+      }
+      return { filas, totQ: 100 * d.p };
+    },
+    etapaCreditoDe() { return { etapa: "primera", tope: 700, primerPrestamo: "", pct: null }; },
+    fotosSolHTML(fotos) {
+      return fotos.map((f) => '<img src="' + f.url + '">').join("");
+    },
+  };
+  vm.createContext(ctx);
+  correrSlice(ctx, "  function fmt(n){", "  function fmtPct(x){");
+  correrSlice(ctx, "  function fechaBonita(iso){", "  function sumarMeses(iso, n){");
+  correrSlice(ctx, "  function esc(s){", "  function statsDe(cli){");
+  correrSlice(ctx, "  function statsDe(cli){", "  function renderHistorial(){");
+  correrSlice(ctx, "  function renderHistorial(){", "  if (histForm){");
+  vm.runInContext("renderHistorial();", ctx);
+  return {
+    ctx,
+    registro,
+    llamadasFetch,
+    ponerFotosSol(mapa) { fotosPorSol = mapa; },
+  };
+}
+
+test("Historial: la lista incluye a los firmados sin pagos (Kevin, Rosa María)", () => {
+  const { registro } = prepararHistorial({
+    codigos: {
+      "PB1-003": codigoKevin(),
+      "PB1-002": codigo("Rosa María Nallar Salvatierra", "222", 2500, 3, "regular", "firmado", "2026-12-08"),
+    },
+    histData: { clientes: {} },
+  });
+  const html = registro.histClientes.innerHTML;
+  assert.ok(html.includes("Kevin Alejandro Vaca Balcazar"), "Kevin no aparece en el Historial");
+  assert.ok(html.includes("Rosa María Nallar Salvatierra"), "Rosa María no aparece en el Historial");
+  assert.ok(html.includes("Sin pagos registrados todavía"), "falta el aviso de sin pagos");
+  assert.ok(html.includes('data-avatar-sol="SOL-SB7U9F"'), "el avatar de Kevin no quedó ligado a SOL-SB7U9F");
+  assert.ok(html.includes(">KA<"), "el círculo de Kevin tiene que llevar sus iniciales KA");
+  assert.ok(html.includes(">RM<"), "el círculo de Rosa María tiene que llevar sus iniciales RM");
+  assert.ok(html.includes("Sin fotos"), "Rosa María, sin solicitud ligada, tiene que decir Sin fotos");
+  assert.ok(registro.histPagos.innerHTML.includes("Sin pagos registrados por ahora."), "falta el aviso de sin pagos en la lista de pagos");
+});
+
+test("Historial: el icono redondo muestra la foto actual cuando ya está en caché", () => {
+  const { ctx, registro } = prepararHistorial({
+    codigos: { "PB1-003": codigoKevin() },
+    histData: { clientes: {} },
+    fotosSol: { "SOL-SB7U9F": fotosKevin() },
+  });
+  ctx.fotosSolCache["SOL-SB7U9F"] = [{ rol: "foto-actual", url: "/api/foto/SOL-SB7U9F/foto-actual" }];
+  vm.runInContext("renderHistorial();", ctx);
+  const html = registro.histClientes.innerHTML;
+  assert.ok(html.includes('<img src="/api/foto/SOL-SB7U9F/foto-actual"'), "el avatar no muestra la foto actual de Kevin");
+  assert.ok(!html.includes(">KA<"), "quedaron las iniciales en vez de la foto");
+});
+
+test("Historial: cargarAvatares pide la foto al servidor y cambia el círculo por la foto", async () => {
+  const { registro, llamadasFetch } = prepararHistorial({
+    codigos: { "PB1-003": codigoKevin() },
+    histData: { clientes: {} },
+    fotosSol: { "SOL-SB7U9F": fotosKevin() },
+  });
+  // Al renderizar, el avatar era el círculo de iniciales (sin caché).
+  const avatar = registro.histClientes._avatares.find((a) => a.getAttribute("data-avatar-sol") === "SOL-SB7U9F");
+  assert.ok(avatar, "falta el avatar de Kevin");
+  assert.equal(avatar.innerHTML, "KA");
+  // El render ya disparó cargarAvatares; esperamos la respuesta del servidor.
+  await esperar();
+  assert.ok(llamadasFetch.includes("/api/fotos/SOL-SB7U9F"), "no se pidieron las fotos de SOL-SB7U9F");
+  assert.ok(avatar.innerHTML.includes('<img src="/api/foto/SOL-SB7U9F/foto-actual"'), "el círculo no se cambió por la foto actual");
+});
+
+test("Historial: tocar el icono del cliente abre su detalle y carga sus fotos", async () => {
+  const { registro, llamadasFetch } = prepararHistorial({
+    codigos: { "PB1-003": codigoKevin() },
+    histData: { clientes: {} },
+    fotosSol: { "SOL-SB7U9F": fotosKevin() },
+  });
+  const boton = registro.histClientes._botonesDetalle.find((b) => b.getAttribute("data-detalle") === "11398002");
+  assert.ok(boton, "falta el botón del cliente");
+  const det = registro["det-11398002"];
+  assert.ok(det, "falta el div de detalle");
+  assert.equal(det.hidden, true, "el detalle tenía que empezar cerrado");
+  const contFotos = crearContenedorFotos("SOL-SB7U9F");
+  det.querySelectorAll = (sel) => sel === "[data-fotos-sol]" ? [contFotos] : [];
+  boton.click();
+  assert.equal(det.hidden, false, "tocar el icono no abrió el detalle");
+  assert.equal(boton.querySelector(".hi-flecha").textContent, "▴");
+  await esperar();
+  assert.ok(llamadasFetch.includes("/api/fotos/SOL-SB7U9F"), "al abrir el detalle no se pidieron las fotos");
+  for (const f of fotosKevin()) {
+    assert.ok(contFotos.innerHTML.includes(f.url), "la foto " + f.rol + " no apareció al abrir el detalle");
+  }
+});
+
+test("Historial vacío no se rompe y el cliente sin fotos dice Sin fotos", () => {
+  const { registro } = prepararHistorial({
+    codigos: { "PB1-002": codigo("Rosa María Nallar Salvatierra", "222", 2500, 3, "regular", "firmado", "2026-12-08") },
+    histData: { clientes: {} },
+  });
+  const html = registro.histClientes.innerHTML;
+  assert.ok(html.includes("Rosa María Nallar Salvatierra"));
+  assert.ok(html.includes("Sin fotos"), "el cliente sin solicitud tiene que decir Sin fotos");
+  assert.ok(html.includes("Vincular o cambiar el código de fotos"), "falta el control para vincular las fotos");
+  // Y con cero clientes tampoco se rompe.
+  const vacio = prepararHistorial({ codigos: {}, histData: { clientes: {} } });
+  assert.ok(vacio.registro.histClientes.innerHTML.includes("Todavía no hay clientes"));
+  assert.ok(vacio.registro.histPagos.innerHTML.includes("Sin pagos registrados por ahora."));
+});
+
+test("clientesConocidos une historial y códigos sin duplicar a nadie", () => {
+  const { ctx } = prepararHistorial({
+    codigos: {
+      "PB1-003": codigoKevin(),
+      "PB1-001": codigo("Ana", "111", 1000, 6, "regular"),
+    },
+    histData: { clientes: { 111: cliente("Ana", "111", null, [pago("p-a1", 1, 500, "2026-12-05", "2026-12-05")]) } },
+  });
+  const lista = vm.runInContext("clientesConocidos();", ctx);
+  assert.equal(lista.length, 2, "tiene que haber 2 clientes conocidos");
+  const ana = lista.find((c) => c.carnet === "111");
+  assert.ok(ana, "falta Ana");
+  assert.equal(ana.cli.pagos.length, 1, "Ana perdió sus pagos al unir");
+  const kevin = lista.find((c) => c.carnet === "11398002");
+  assert.ok(kevin, "falta Kevin");
+  assert.equal(kevin.codigo, "PB1-003");
+  assert.equal(kevin.solId, "SOL-SB7U9F");
+});
+
+test("vincularFotosCliente liga el SOL al código y el detalle muestra las fotos", () => {
+  const { ctx, registro } = prepararFirmas({
+    codigos: { "PB1-003": codigoKevin({ solId: "" }) },
+  });
+  vm.runInContext("renderFirmasEventos();", ctx);
+  const lista = registro.firmasLista;
+  assert.ok(!lista.innerHTML.includes('data-fotos-sol="SOL-SB7U9F"'), "antes de vincular no tenía que haber fotos");
+  assert.ok(lista.innerHTML.includes("Sin fotos"), "antes de vincular tenía que decir Sin fotos");
+  const err = vm.runInContext('vincularFotosCliente("11398002", "SOL-SB7U9F");', ctx);
+  assert.equal(err, "", "vincularFotosCliente devolvió un error: " + err);
+  assert.equal(ctx.codigosData["PB1-003"].solId, "SOL-SB7U9F");
+  assert.ok(lista.innerHTML.includes('data-fotos-sol="SOL-SB7U9F"'), "después de vincular, el detalle no muestra las fotos");
+  assert.ok(!lista.innerHTML.includes("Sin fotos"), "después de vincular ya no tenía que decir Sin fotos");
+});
+
+test("vincularFotosCliente rechaza un código SOL inválido y un cliente sin código", () => {
+  const { ctx } = prepararFirmas({
+    codigos: { "PB1-003": codigoKevin({ solId: "" }) },
+  });
+  const errFormato = vm.runInContext('vincularFotosCliente("11398002", "XXX");', ctx);
+  assert.ok(errFormato, "tenía que rechazar un SOL con formato inválido");
+  assert.equal(ctx.codigosData["PB1-003"].solId, "", "el formato inválido cambió el solId");
+  const errSinCodigo = vm.runInContext('vincularFotosCliente("99999999", "SOL-SB7U9F");', ctx);
+  assert.ok(errSinCodigo, "tenía que avisar que el cliente no tiene código");
+});
+
+/* ===== El solId viaja en el enlace de aprobación =====================
+   Decisión de Yamal, 2026-12-08: el código que llega por enlace a otro
+   aparato tiene que quedar ligado a su solicitud, para que las fotos se
+   vean también ahí. Los enlaces viejos (sin solId) siguen valiendo. */
+
+test("el solId viaja en el enlace de aprobación y queda guardado al importar el código", () => {
+  const ctx = {
+    console,
+    document: { getElementById: () => null },
+    window: {},
+    PERFILES: { malo: { nombre: "Malo" }, regular: { nombre: "Regular" }, bueno: { nombre: "Bueno" } },
+    codigosData: {},
+    codigosSave() {},
+    renderCodigos() {},
+    hoyISO() { return "2026-12-08"; },
+    btoa: (s) => Buffer.from(s, "binary").toString("base64"),
+    atob: (s) => Buffer.from(s, "base64").toString("binary"),
+  };
+  vm.createContext(ctx);
+  correrSlice(ctx, "  function hashStr(s){", "  /* La validación de la aprobación vive en el bloque de reglas");
+  correrSlice(ctx, "  function importarCodigoEnlace(corto, datos){", "  var apLinkInput");
+  ctx.datosEnlace = { n: "Kevin Alejandro Vaca Balcazar", ci: "11398002", m: 700, p: 3, nv: "malo", f: "2027-01-08", g: "Yamal Nallar", solId: "SOL-SB7U9F" };
+  const enlace = vm.runInContext("codificarAprobacion(datosEnlace);", ctx);
+  assert.ok(enlace.indexOf("PB1-") === 0, "el enlace no empieza con PB1-");
+  ctx.enlaceGenerado = enlace;
+  const decodificado = vm.runInContext("decodificarAprobacion(enlaceGenerado);", ctx);
+  assert.ok(decodificado, "el enlace con solId no verificó");
+  assert.equal(decodificado.solId, "SOL-SB7U9F", "el solId no viajó en el enlace");
+  // Un enlace viejo (sin solId) sigue verificando y no inventa un solId.
+  const enlaceViejo = vm.runInContext(`
+    (function(){
+      var p = { n: "Kevin Alejandro Vaca Balcazar", ci: "11398002", m: 700, p: 3, nv: "malo", f: "2027-01-08", g: "Yamal Nallar" };
+      p.c = hashStr(JSON.stringify(p) + "|PB-BALAS");
+      return "PB1-" + btoa(unescape(encodeURIComponent(JSON.stringify(p))));
+    })();
+  `, ctx);
+  ctx.enlaceViejo = enlaceViejo;
+  const decViejo = vm.runInContext("decodificarAprobacion(enlaceViejo);", ctx);
+  assert.ok(decViejo, "un enlace viejo sin solId ya no verifica");
+  assert.ok(!decViejo.solId, "un enlace viejo no tenía que traer solId");
+  // El código importado del enlace guarda el solId: las fotos quedan ligadas.
+  ctx.decodificado = decodificado;
+  vm.runInContext('importarCodigoEnlace("PB1-003", decodificado);', ctx);
+  assert.equal(ctx.codigosData["PB1-003"].solId, "SOL-SB7U9F", "al importar el enlace, el código quedó sin solId");
+});
