@@ -111,12 +111,46 @@ veía en ningún lado. Ahora la página las sube solas al servidor:
   fotos no viajan en el respaldo JSON ni en la migración a Postgres
   (son archivos en el volumen, no registros de la base).
 
+## Reglas de crédito nuevas (decisión de Yamal, 2026-12-07)
+
+- **Primera vez: tope Bs 500.** Un cliente sin ningún préstamo previo
+  (ni código ni historial con su carnet) solo puede pedir hasta
+  Bs 500, y la página le dice: "Te ofrecemos hasta Bs 500 porque
+  recién estás construyendo tu crédito con Préstamos Balas."
+- **Un solo préstamo vigente por persona.** Con un préstamo activo
+  (saldo restante mayor a cero, no anulado ni cancelado) no se puede
+  abrir otro, ni con el mismo carnet ni con la misma cuenta de
+  depósito (mismo número y mismo titular). Al cliente se le bloquea
+  la solicitud en el formulario ("Ya tenés un préstamo vigente con
+  Préstamos Balas. Terminá de pagarlo y después podés pedir otro.");
+  en Aprobación, al dueño se le muestra un aviso rojo con el código
+  y el saldo restante, pero NO se le bloquea: él aprueba a mano.
+- **Progresión, solo si paga a tiempo** (>= 85% de cuotas a tiempo,
+  el umbral de Bueno del historial): a los 6 meses desde su primer
+  préstamo el tope sube a Bs 2.500 (el monto final depende de la
+  aprobación de Yamal); a los 8 meses el nivel pasa a Bueno (5,5%,
+  tope Bs 5.000). Si se atrasa, no progresa y el tope queda en
+  Bs 500. Los clientes actuales no se tocan: sus préstamos y
+  condiciones quedan como están; la progresión se calcula desde su
+  historial ya registrado.
+- Dónde se ve: la calculadora (escribiendo el carnet muestra el tope
+  actual y lo aplica como límite duro), el formulario (muestra la
+  etapa debajo del carnet y bloquea al armar la solicitud),
+  Aprobación (etapa y aviso de préstamo vigente al pegar la
+  solicitud), el historial del dueño (etapa y tope al abrir el
+  nombre del cliente) y la consulta del cliente (su tope actual).
+- La lógica vive en `public/index.html`, en el bloque autocontenido
+  de las funciones `pb*` (`pbTopePara`, `pbPrestamoVigente`,
+  `pbEvaluarSolicitud`), probado en `test/reglas-credito.test.js`.
+  No se toca nada de códigos, firmas, recibos, comprobantes, fotos
+  ni sincronización.
+
 ## Correr en local
 
 ```bash
 cd servidor-sqlite
 npm install
-npm test        # 35 pruebas: fusión, enlace del dominio, API, fotos de la solicitud y persistencia SQLite
+npm test        # 47 pruebas: fusión, enlace del dominio, API, fotos de la solicitud, reglas de crédito y persistencia SQLite
 npm start       # sirve en http://localhost:3000, base en datos/
 ```
 
