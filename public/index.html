@@ -3475,6 +3475,17 @@ body.owner-mode .owner-banner{display:flex !important}
     var p = iso.split("-");
     return p[2] + "/" + p[1] + "/" + p[0];
   }
+  /* El vencimiento de una fila de planilla viene como dd/mm/aaaa (lo
+     devuelve sumarMeses): se pasa a ISO para mostrarlo con fechaBonita
+     y para comparar fechas. Acepta también ISO, por si ya viene así. */
+  function isoDeVenc(v){
+    if (!v) return "";
+    var s = String(v);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    var pp = s.split("/");
+    if (pp.length === 3) return pp[2] + "-" + pp[1] + "-" + pp[0];
+    return "";
+  }
   function sumarMeses(iso, n){
     var p = iso.split("-");
     var d = new Date(parseInt(p[0],10), parseInt(p[1],10) - 1 + n, parseInt(p[2],10));
@@ -4269,6 +4280,19 @@ body.owner-mode .owner-banner{display:flex !important}
     try { cablearSubirFotosDueno(cont, abrirDetallePorId); } catch(e){}
     try { cargarAvatares(); } catch(e){}
   }
+  /* Los campos de subida del dueño van ACÁ, antes del primer render:
+     renderFirmasEventos() se llama al cargar (abajo) y detalleCliente()
+     usa CAMPOS_SUBIR_DUENO; si la lista queda definida después de ese
+     llamado, vale undefined y el render rompe TODO el script al cargar
+     (TypeError: Cannot read properties of undefined, reading 'map'):
+     no se ve Firmas, no se ve Historial, no se cablea "Mi historial"
+     y los botones del final nunca aparecen. */
+  var CAMPOS_SUBIR_DUENO = [
+    { clave: "ciAnverso", rol: "carnet-frente", etiqueta: "Carnet — frente" },
+    { clave: "ciReverso", rol: "carnet-reverso", etiqueta: "Carnet — atrás" },
+    { clave: "fotoSolicitante", rol: "foto-actual", etiqueta: "Foto actual" },
+    { clave: "depQr", rol: "qr-deposito", etiqueta: "QR de depósito" }
+  ];
   completarEventosFirmaDesdeFirmas();
   renderFirmasEventos();
   var ultimaFirma = null;
@@ -5342,22 +5366,9 @@ body.owner-mode .owner-banner{display:flex !important}
       });
     });
   }
-  /* Fotos que el dueño sube en el detalle del cliente (solo dueño).
-     Caso Rosa María (PB1-002, 2026-12-08): su solicitud decía en las
-     4 fotos "cargada (UUID.jpeg) — la adjunto en este chat" y no trae
-     código SOL. Eso quiere decir que las 4 subidas al servidor
-     fallaron (sin señal o servidor caído) y las fotos nunca llegaron:
-     solo están como adjuntos en el chat de WhatsApp, con el nombre
-     original del teléfono (un UUID). Un UUID NO es una ruta del
-     servidor y no se puede vincular con el control SOL: el dueño las
-     sube acá desde su teléfono y quedan guardadas en el detalle. Si
-     el préstamo no tiene código SOL, se crea uno y se liga solo. */
-  var CAMPOS_SUBIR_DUENO = [
-    { clave: "ciAnverso", rol: "carnet-frente", etiqueta: "Carnet — frente" },
-    { clave: "ciReverso", rol: "carnet-reverso", etiqueta: "Carnet — atrás" },
-    { clave: "fotoSolicitante", rol: "foto-actual", etiqueta: "Foto actual" },
-    { clave: "depQr", rol: "qr-deposito", etiqueta: "QR de depósito" }
-  ];
+  /* CAMPOS_SUBIR_DUENO vive arriba, antes del primer render (ver arriba):
+     si se mueve para acá, el render de Firmas al cargar lo encuentra
+     undefined y rompe todo el script. */
   /* Código SOL del cliente, o uno nuevo si no tenía: queda ligado al
      código más reciente del cliente y guardado (codigosSave marca el
      cambio y lo manda al servidor). */
@@ -5509,7 +5520,7 @@ body.owner-mode .owner-banner{display:flex !important}
       var restantes = plan.filas.filter(function(f){ return !pagadas[f.n]; });
       var saldo = 0;
       restantes.forEach(function(f){ saldo += f.cuota; });
-      html += '<p class="hi-meta">Préstamo: ' + fmt(cli.plan.m) + ' a ' + cli.plan.p + ' meses (' + PERFILES[cli.plan.nv].nombre + ') · Total a pagar: ' + fmt(plan.totalPagar) + ' · Cuotas pagadas: ' + st.total + ' de ' + cli.plan.p + ' · Saldo restante: <strong>' + fmt(saldo) + '</strong>' + (restantes.length ? ' · Próxima cuota: Nº ' + restantes[0].n + ', vence ' + fechaBonita(restantes[0].venc) + ' (' + fmt(restantes[0].cuota) + ')' : ' · Préstamo cancelado') + '</p>';
+      html += '<p class="hi-meta">Préstamo: ' + fmt(cli.plan.m) + ' a ' + cli.plan.p + ' meses (' + PERFILES[cli.plan.nv].nombre + ') · Total a pagar: ' + fmt(plan.totalPagar) + ' · Cuotas pagadas: ' + st.total + ' de ' + cli.plan.p + ' · Saldo restante: <strong>' + fmt(saldo) + '</strong>' + (restantes.length ? ' · Próxima cuota: Nº ' + restantes[0].n + ', vence ' + fechaBonita(isoDeVenc(restantes[0].venc)) + ' (' + fmt(restantes[0].cuota) + ')' : ' · Préstamo cancelado') + '</p>';
     } else {
       html += '<p class="hi-meta">Para ver cuánto le queda, cargá los datos del préstamo (monto, plazo y nivel) en el formulario de arriba, una sola vez.</p>';
     }
@@ -5587,8 +5598,12 @@ body.owner-mode .owner-banner{display:flex !important}
       if (!pl) return;
       pl.filas.forEach(function(f){
         if (pagadas[f.n]) return;
-        if (f.venc === hoy) paganHoy.push({ nombre: nombre, monto: f.cuota });
-        else if (f.venc < hoy) atrasados.push({ nombre: nombre, cuota: f.n, venc: f.venc, dias: diasEntre(f.venc, hoy), monto: f.cuota });
+        /* El vencimiento de la planilla viene como dd/mm/aaaa: se pasa
+           a ISO para comparar con hoy y para calcular los días. */
+        var vISO = isoDeVenc(f.venc);
+        if (!vISO) return;
+        if (vISO === hoy) paganHoy.push({ nombre: nombre, monto: f.cuota });
+        else if (vISO < hoy) atrasados.push({ nombre: nombre, cuota: f.n, venc: vISO, dias: diasEntre(vISO, hoy), monto: f.cuota });
       });
     }
     Object.keys(clientes).forEach(function(k){
