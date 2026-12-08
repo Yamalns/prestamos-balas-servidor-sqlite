@@ -527,7 +527,11 @@ function prepararPagina(semilla, respuestaEstado) {
   assert.ok(inicio !== -1 && fin > inicio, "no se encontró la región de ajustes");
   vm.runInContext(html.slice(inicio, fin), ctx, { filename: "region-ajustes.js" });
   const inicioCapa = html.indexOf(INICIO_CAPA);
-  const finCapa = html.lastIndexOf("</script>");
+  /* La capa termina antes del cierre del IIFE que la envuelve: la capa
+     vive dentro del IIFE principal (desde 2026-12-08, para que la
+     sincronización vea los datos del teléfono) y el `})();` final no
+     forma parte de la región. */
+  const finCapa = html.indexOf("})();", inicioCapa);
   assert.ok(inicioCapa !== -1 && finCapa > inicioCapa, "no se encontró la capa");
   vm.runInContext(html.slice(inicioCapa, finCapa), ctx, { filename: "capa-servidor.js" });
   return { ctx, elementos, almacen, llamadasFetch };
