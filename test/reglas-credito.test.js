@@ -1,8 +1,9 @@
 // test/reglas-credito.test.js — Reglas de crédito nuevas (decisión de Yamal, 2026-12-07).
-// Primera vez: tope Bs 500. Un solo préstamo vigente por persona (mismo
-// carnet o misma cuenta de depósito). Progresión solo si paga a tiempo:
-// a los 6 meses desde su primer préstamo el tope sube a Bs 2.500; a los
-// 8 meses el nivel pasa a Bueno (5,5%, tope Bs 5.000).
+// Primera vez: tope Bs 700 (desde el 2026-12-08; antes Bs 500). Un solo
+// préstamo vigente por persona (mismo carnet o misma cuenta de
+// depósito). Progresión solo si paga a tiempo: a los 6 meses desde su
+// primer préstamo el tope sube a Bs 2.500; a los 8 meses el nivel pasa
+// a Bueno (5,5%, tope Bs 5.000).
 //
 // El test extrae el bloque autocontenido de public/index.html (PERFILES +
 // las funciones pb*) y lo corre en Node, sin document ni localStorage.
@@ -69,17 +70,17 @@ function pago(cuota, venc, diaPago, monto) {
   return { cuota: cuota, monto: monto || 100, venc: venc, pago: diaPago };
 }
 
-test("primera vez: tope Bs 500; 500 se permite y 501 no", () => {
+test("primera vez: tope Bs 700; 700 se permite y 701 no", () => {
   const etapa = pbTopePara("1234567", {}, HIST_VACIO, "2026-12-07");
   assert.equal(etapa.etapa, "primera");
-  assert.equal(etapa.tope, 500);
-  assert.equal(TOPE_PRIMERA_VEZ, 500);
-  assert.equal(pbEvaluarSolicitud(500, "1234567", "", "", {}, HIST_VACIO, "2026-12-07").permitido, true);
+  assert.equal(etapa.tope, 700);
+  assert.equal(TOPE_PRIMERA_VEZ, 700);
+  assert.equal(pbEvaluarSolicitud(700, "1234567", "", "", {}, HIST_VACIO, "2026-12-07").permitido, true);
   assert.equal(pbEvaluarSolicitud(100, "1234567", "", "", {}, HIST_VACIO, "2026-12-07").permitido, true);
-  const mas = pbEvaluarSolicitud(501, "1234567", "", "", {}, HIST_VACIO, "2026-12-07");
+  const mas = pbEvaluarSolicitud(701, "1234567", "", "", {}, HIST_VACIO, "2026-12-07");
   assert.equal(mas.permitido, false);
   assert.equal(mas.motivo, "tope");
-  assert.equal(mas.etapa.tope, 500);
+  assert.equal(mas.etapa.tope, 700);
 });
 
 test("préstamo vigente por carnet bloquea una segunda solicitud", () => {
@@ -182,7 +183,7 @@ test("progresión a los 6 meses pagando a tiempo: tope Bs 2.500", () => {
   // Un día antes de los 6 meses, todavía no sube.
   const antes = pbTopePara("1234567", codigos, hist, "2026-11-30");
   assert.equal(antes.etapa, "construyendo");
-  assert.equal(antes.tope, 500);
+  assert.equal(antes.tope, 700);
 });
 
 test("progresión a los 8 meses pagando a tiempo: Bueno, 5,5%, tope Bs 5.000", () => {
@@ -218,7 +219,7 @@ test("pagos atrasados: no hay progresión aunque pasen 8 meses", () => {
   const etapa = pbTopePara("1234567", codigos, hist, "2026-12-07");
   assert.equal(etapa.pct, 80);
   assert.equal(etapa.etapa, "construyendo");
-  assert.equal(etapa.tope, 500);
+  assert.equal(etapa.tope, 700);
   // Sin ningún pago registrado tampoco se puede decir que paga a tiempo.
   const sinPagos = {
     clientes: { 1234567: cliente("1234567", { m: 300, p: 1, nv: "regular", f: "2026-05-01" }, []) },
