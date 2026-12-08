@@ -611,6 +611,15 @@ function prepararHistorial(datos) {
     firmasEventosData: {},
     compData: { items: [] },
     histData: datos.histData || { clientes: {} },
+    /* CAMPOS_SUBIR_DUENO vive en la página antes del primer render (orden
+       de carga, 2026-12-08): el slice de detalleCliente no lo trae, así
+       que se pone acá con los mismos 4 campos de la página. */
+    CAMPOS_SUBIR_DUENO: [
+      { clave: "ciAnverso", rol: "carnet-frente", etiqueta: "Carnet — frente" },
+      { clave: "ciReverso", rol: "carnet-reverso", etiqueta: "Carnet — atrás" },
+      { clave: "fotoSolicitante", rol: "foto-actual", etiqueta: "Foto actual" },
+      { clave: "depQr", rol: "qr-deposito", etiqueta: "QR de depósito" },
+    ],
     codigosSave() {},
     firmasSave() {},
     firmasEventosSave() {},
@@ -1009,4 +1018,83 @@ test("Rosa María: después de subir su foto actual, su icono redondo queda liga
   assert.equal(res.ok, true, "la subida devolvió error: " + JSON.stringify(res));
   assert.ok(registro.histClientes.innerHTML.includes('data-avatar-sol="' + res.solId + '"'), "después de subir, el icono redondo no quedó ligado al SOL nuevo");
   assert.ok(registro.histClientes.innerHTML.includes("Rosa María Nallar Salvatierra"), "Rosa María tiene que seguir en la lista");
+});
+
+/* ===== Regresión 2026-12-08: el render al cargar rompía todo el script =====
+   El cambio de las fotos del dueño (12:53) metió CAMPOS_SUBIR_DUENO en
+   detalleCliente, pero la lista se definía DESPUÉS del llamado a
+   renderFirmasEventos() al cargar: valía undefined, el .map() tiraba
+   TypeError y el script entero moría en esa línea. No se veía Firmas,
+   no se veía Historial, no se cableaba "Mi historial" y los botones del
+   final nunca aparecían. Las pruebas de slices no lo vieron porque en
+   el arnés la lista ya estaba definida cuando corría el render. */
+
+test("orden de carga: CAMPOS_SUBIR_DUENO se define antes del primer renderFirmasEventos()", () => {
+  const def = html.indexOf("var CAMPOS_SUBIR_DUENO = [");
+  assert.ok(def !== -1, "falta la definición de CAMPOS_SUBIR_DUENO");
+  const carga = html.indexOf("completarEventosFirmaDesdeFirmas();\n  renderFirmasEventos();");
+  assert.ok(carga !== -1, "falta el llamado a renderFirmasEventos al cargar");
+  assert.ok(def < carga, "CAMPOS_SUBIR_DUENO tiene que definirse ANTES del render al cargar: si no, detalleCliente lo encuentra undefined y el script muere al cargar (no se ve Firmas, ni Historial, ni se cablea Mi historial)");
+  assert.equal(html.split("var CAMPOS_SUBIR_DUENO = [").length - 1, 1, "CAMPOS_SUBIR_DUENO tiene que definirse una sola vez");
+});
+
+/* Las funciones REALES de la planilla (no los mocks de prepararFirmas):
+   pbFilasPlanilla, sumarMeses, isoDeVenc, fechaBonita y diasEntre. */
+function prepararPlanillaReal() {
+  const ctx = { console };
+  vm.createContext(ctx);
+  correrSlice(ctx, "  var PERFILES = {", "  function pbTramoPara(monto){");
+  correrSlice(ctx, "  function pbTramoPara(monto){", "  function pbNivelDeTramo(hasta){");
+  correrSlice(ctx, "  function pbPerfilPlanilla(datos){", "  /* ---------- Eventos de firma");
+  correrSlice(ctx, "  function r2(n){", "  function planillaPDFBlob(datos, codigo, firmadaEl){");
+  correrSlice(ctx, "  function fechaBonita(iso){", "  function hashStr(s){");
+  correrSlice(ctx, "  function hoyISO(){", "  /* Días que un código lleva esperando");
+  return ctx;
+}
+
+test("vencimientos reales: sumarMeses + isoDeVenc + fechaBonita + diasEntre (Rosa María y Kevin)", () => {
+  const ctx = prepararPlanillaReal();
+  const rosa = vm.runInContext('pbFilasPlanilla({ m: 2500, p: 6, nv: "regular", f: "2027-01-07" })', ctx);
+  assert.equal(rosa.filas.length, 6, "Rosa María: 6 cuotas");
+  assert.equal(rosa.filas[0].venc, "07/01/2027", "sumarMeses devuelve dd/mm/aaaa");
+  assert.equal(rosa.filas[5].venc, "07/06/2027", "la última cuota de Rosa María vence en junio");
+  assert.equal(vm.runInContext('isoDeVenc("07/01/2027")', ctx), "2027-01-07", "isoDeVenc pasa dd/mm/aaaa a ISO");
+  assert.equal(vm.runInContext('isoDeVenc("2027-01-07")', ctx), "2027-01-07", "isoDeVenc acepta ISO");
+  assert.equal(vm.runInContext('fechaBonita(isoDeVenc("07/01/2027"))', ctx), "07/01/2027", "la fecha bonita no puede salir undefined");
+  assert.ok(!vm.runInContext('fechaBonita(isoDeVenc("07/01/2027"))', ctx).includes("undefined"), "nada de undefined en la fecha");
+  assert.equal(vm.runInContext('diasEntre(isoDeVenc("07/01/2027"), "2026-12-08")', ctx), -30, "los días no pueden ser NaN");
+  const kevin = vm.runInContext('pbFilasPlanilla({ m: 700, p: 3, nv: "malo", f: "2027-01-08", ti: 0.034, tc: 0.046 })', ctx);
+  assert.equal(kevin.filas.length, 3, "Kevin: 3 cuotas");
+  assert.equal(kevin.filas[0].cuota, 289.33, "la primera cuota de Kevin con su tasa guardada");
+  assert.equal(vm.runInContext('fechaBonita(isoDeVenc("08/01/2027"))', ctx), "08/01/2027", "la fecha de Kevin también");
+});
+
+/* El resumen Hoy y el detalle con la planilla REAL (no los mocks): las
+   fechas de vencimiento se comparan en ISO y se muestran bien. */
+test("resumen Hoy y detalle con la planilla REAL: fechas bien y sin NaN (Rosa María y Kevin)", () => {
+  const { ctx, registro } = prepararHistorial({
+    codigos: {
+      "PB1-002": codigoRosaMaria(),
+      "PB1-003": codigoKevin(),
+    },
+    histData: { clientes: {} },
+  });
+  // Reemplazar los mocks por las funciones reales de la página.
+  correrSlice(ctx, "  var PERFILES = {", "  function pbTramoPara(monto){");
+  correrSlice(ctx, "  function pbTramoPara(monto){", "  function pbNivelDeTramo(hasta){");
+  correrSlice(ctx, "  function pbPerfilPlanilla(datos){", "  /* ---------- Eventos de firma");
+  correrSlice(ctx, "  function r2(n){", "  function planillaPDFBlob(datos, codigo, firmadaEl){");
+  correrSlice(ctx, "  function sumarMeses(iso, n){", "  function hashStr(s){");
+  correrSlice(ctx, "  function hoyISO(){", "  /* Días que un código lleva esperando");
+  vm.runInContext("renderHistorial(); renderResumenHoy();", ctx);
+  const hist = registro.histClientes.innerHTML;
+  assert.ok(hist.includes("vence 05/12/2026"), "la próxima cuota de Rosa María tiene que decir 05/12/2026");
+  assert.ok(hist.includes("vence 08/01/2027"), "la próxima cuota de Kevin tiene que decir 08/01/2027");
+  assert.ok(!hist.includes("undefined/undefined"), "nada de undefined en las fechas del detalle");
+  assert.ok(!hist.includes("NaN"), "nada de NaN en el detalle");
+  const hoy = registro.resumenHoy.innerHTML;
+  assert.ok(!hoy.includes("undefined"), "nada de undefined en el resumen Hoy: " + hoy);
+  assert.ok(!hoy.includes("NaN"), "nada de NaN en el resumen Hoy: " + hoy);
+  assert.ok(hoy.includes("Atrasados:"), "la primera cuota de Rosa María (05/12/2026) está atrasada y tiene que salir: " + hoy);
+  assert.ok(!hoy.includes("Kevin Alejandro"), "la primera cuota de Kevin (08/01/2027) todavía no vence, no tiene que salir como atrasada: " + hoy);
 });
