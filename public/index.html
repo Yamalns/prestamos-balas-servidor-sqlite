@@ -573,7 +573,7 @@ body.owner-mode .owner-banner{display:flex !important}
     <div class="sec-head">
       <p class="kicker">Probá los números</p>
       <h2>Calculadora de cuotas</h2>
-      <p>Elegí el monto, el plazo y tu nivel de puntaje. La tasa depende del monto: hasta Bs 700, 8% mensual total; de Bs 701 a Bs 2.500, 7%; y de Bs 2.501 a Bs 5.000, 5,5%. Tu nivel define tu tope y si necesitás garante. La cuota se calcula sobre el saldo que debés al inicio de cada mes: como el saldo baja con cada pago, la cuota también baja. Exactamente como sale en tu planilla.</p>
+      <p>Elegí el monto y el plazo, o tocá uno de los tramos de abajo. La tasa depende del monto: hasta Bs 700, 8% mensual total; de Bs 701 a Bs 2.500, 7%; y de Bs 2.501 a Bs 5.000, 5,5%. Si ya tenés un préstamo con nosotros, escribí tu carnet para ver tu tope actual. La cuota se calcula sobre el saldo que debés al inicio de cada mes: como el saldo baja con cada pago, la cuota también baja. Exactamente como sale en tu planilla.</p>
     </div>
 
     <div class="calc">
@@ -589,19 +589,19 @@ body.owner-mode .owner-banner{display:flex !important}
             <input type="range" id="plazo" min="1" max="12" step="1" value="3">
           </div>
           <div class="field">
-            <label>Tu nivel de puntaje</label>
-            <div class="profile-picker" role="radiogroup" aria-label="Nivel de puntaje">
+            <label>Tu tasa según el monto</label>
+            <div class="profile-picker" role="radiogroup" aria-label="Tramo de tasa por monto">
               <div class="profile-opt">
-                <input type="radio" name="perfil" id="p-bueno" value="bueno">
-                <label for="p-bueno"><span class="pdot" style="background:#2fbf71"></span><span class="pname">Bueno</span><span class="prate">hasta Bs 5.000</span></label>
+                <input type="radio" name="tramo" id="t-700" value="700">
+                <label for="t-700"><span class="pdot" style="background:#e05244"></span><span class="pname">Hasta Bs 700</span><span class="prate">8% mensual</span></label>
               </div>
               <div class="profile-opt">
-                <input type="radio" name="perfil" id="p-regular" value="regular" checked>
-                <label for="p-regular"><span class="pdot" style="background:#e6b800"></span><span class="pname">Regular / Nuevo</span><span class="prate">hasta Bs 2.500</span></label>
+                <input type="radio" name="tramo" id="t-2500" value="2500" checked>
+                <label for="t-2500"><span class="pdot" style="background:#e6b800"></span><span class="pname">Bs 701 a Bs 2.500</span><span class="prate">7% mensual</span></label>
               </div>
               <div class="profile-opt">
-                <input type="radio" name="perfil" id="p-malo" value="malo">
-                <label for="p-malo"><span class="pdot" style="background:#e05244"></span><span class="pname">Malo</span><span class="prate">hasta Bs 1.000 · máx. 3 meses · con garante</span></label>
+                <input type="radio" name="tramo" id="t-5000" value="5000">
+                <label for="t-5000"><span class="pdot" style="background:#2fbf71"></span><span class="pname">Bs 2.501 a Bs 5.000</span><span class="prate">5,5% mensual</span></label>
               </div>
             </div>
           </div>
@@ -1707,37 +1707,28 @@ body.owner-mode .owner-banner{display:flex !important}
 
   function fmt(n){ return "Bs " + n.toLocaleString("es-BO",{minimumFractionDigits:2, maximumFractionDigits:2}); }
   function fmtPct(x){ return (x*100).toFixed(2).replace(".",",").replace(/0+$/,"").replace(/,$/,"") + "%"; }
-  function perfil(){
-    var r = document.querySelector('input[name="perfil"]:checked');
-    return PERFILES[r ? r.value : "regular"];
-  }
-
   function calcular(){
-    var p = perfil();
-    // Tope por etapa de crédito: si el cliente escribió su carnet, su
-    // tope personal (primera vez Bs 700, progreso Bs 2.500, Bueno
-    // Bs 5.000) limita además del tope del nivel elegido.
+    // La calculadora ya no limita por nivel (decisión 2026-12-08): el
+    // monto llega hasta Bs 5.000 y el plazo hasta 12 meses. Solo el
+    // tope personal por carnet limita el monto: si el cliente escribió
+    // su carnet, su tope (primera vez Bs 700, progreso Bs 2.500,
+    // Bueno Bs 5.000) es el máximo.
     var calcCarnetEl = document.getElementById("calcCarnet");
     var etapaCalc = null, topeEtapa = 0;
     if (calcCarnetEl && soloDigitos(calcCarnetEl.value).length >= 6){
       etapaCalc = etapaCreditoDe(calcCarnetEl.value);
       topeEtapa = etapaCalc.tope;
     }
-    var topeEfectivo = topeEtapa ? Math.min(p.max, topeEtapa) : p.max;
-    // Límites duros por nivel: el control se ajusta al máximo permitido
+    var topeEfectivo = topeEtapa || 5000;
     montoR.max = topeEfectivo;
-    plazoR.max = p.maxPlazo;
+    plazoR.max = 12;
     var monto = parseFloat(montoN.value) || 0;
     var plazo = parseInt(plazoR.value,10) || 1;
     var msgs = [];
     if (monto > topeEfectivo){
-      if (topeEtapa && topeEtapa < p.max){
-        msgs.push(etapaCalc.primeraVez
-          ? "Te ofrecemos hasta Bs 700 porque recién estás construyendo tu crédito con Préstamos Balas. El monto se ajustó a ese tope."
-          : "Tu tope actual es de " + fmt(topeEtapa) + ": el monto se ajustó a ese tope. El monto final depende de la aprobación de Préstamos Balas.");
-      } else {
-        msgs.push("Con el nivel " + p.nombre + " el máximo es " + fmt(p.max) + ": el monto se ajustó a ese tope. Para más, necesitarías un mejor puntaje.");
-      }
+      msgs.push(etapaCalc.primeraVez
+        ? "Te ofrecemos hasta Bs 700 porque recién estás construyendo tu crédito con Préstamos Balas. El monto se ajustó a ese tope."
+        : "Tu tope actual es de " + fmt(topeEtapa) + ": el monto se ajustó a ese tope. El monto final depende de la aprobación de Préstamos Balas.");
       monto = topeEfectivo; montoN.value = topeEfectivo; montoR.value = topeEfectivo;
     }
     var etapaInfoEl = document.getElementById("calcEtapaInfo");
@@ -1745,18 +1736,17 @@ body.owner-mode .owner-banner{display:flex !important}
       etapaInfoEl.textContent = etapaCalc ? textoEtapa(etapaCalc)
         : "¿Es tu primera vez? El primer préstamo es de hasta Bs 700, porque recién estás construyendo tu crédito con nosotros.";
     }
-    if (plazo > p.maxPlazo){
-      msgs.push("Con el nivel " + p.nombre + " el plazo máximo es de " + p.maxPlazo + " meses: el plazo se ajustó a ese tope.");
-      plazo = p.maxPlazo; plazoR.value = p.maxPlazo;
-    }
     montoVal.textContent = "Bs " + (parseFloat(montoR.value)||0).toLocaleString("es-BO");
     plazoVal.textContent = plazo + (plazo===1 ? " mes" : " meses");
     if (msgs.length){ warn.innerHTML = msgs.join("<br>"); warn.classList.add("show"); } else { warn.classList.remove("show"); warn.innerHTML=""; }
 
     if (monto <= 0){ return; }
-    // La tasa sale del tramo por monto (decisión 2026-12-08), no del
-    // nivel: el nivel solo limita el tope y el plazo máximo.
+    // La tasa sale del tramo por monto (decisión 2026-12-08).
     var tramo = pbTramoPara(monto);
+    // El cuadrito del tramo sigue al monto: si el monto cambia con el
+    // slider o el número, se marca el tramo que le corresponde.
+    var radioTramo = document.querySelector('input[name="tramo"][value="' + tramo.hasta + '"]');
+    if (radioTramo) radioTramo.checked = true;
     var capital = monto / plazo;
     var saldo = monto, totInt = 0, totCar = 0, totCuota = 0, primera = 0, ultima = 0;
     var rows = "";
@@ -1798,7 +1788,15 @@ body.owner-mode .owner-banner{display:flex !important}
     calcular();
   });
   plazoR.addEventListener("input", calcular);
-  document.querySelectorAll('input[name="perfil"]').forEach(function(r){ r.addEventListener("change", calcular); });
+  // Tocando un cuadrito de tramo, el monto salta al tope de ese tramo
+  // (700 / 2.500 / 5.000) y recalcula; el tope del carnet sigue
+  // mandando si es menor (calcular() lo ajusta y avisa).
+  document.querySelectorAll('input[name="tramo"]').forEach(function(r){
+    r.addEventListener("change", function(){
+      var v = parseFloat(r.value) || 0;
+      montoN.value = v; montoR.value = v; calcular();
+    });
+  });
   var calcCarnetInput = document.getElementById("calcCarnet");
   if (calcCarnetInput) calcCarnetInput.addEventListener("input", calcular);
   calcular();
