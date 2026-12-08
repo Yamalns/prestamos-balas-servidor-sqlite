@@ -155,11 +155,16 @@ veía en ningún lado. Ahora la página las sube solas al servidor:
   Bs 2.500, 7%; de Bs 2.501 a Bs 5.000, 5,5%. El nivel
   (Bueno/Regular/Malo) sigue existiendo para la evaluación, los topes
   y el garante, pero la tasa de la calculadora, la planilla y la
-  aprobación es la del tramo. El desglose interés/cargos mantiene la
-  proporción de la estructura del 8% (3,4% interés + 4,6% cargos):
-  7% → interés 2,98% + cargos 4,02%; 5,5% → interés 2,34% + cargos
-  3,16%. La tasa queda guardada en el registro (`ti`/`tc`); si un
-  préstamo viejo no la tiene, se usa la tasa de su nivel, como antes.
+  aprobación es la del tramo. En la calculadora los tres cuadritos
+  son los tres tramos ("Tu tasa según el monto"): tocar uno mueve el
+  monto a ese tramo (700 / 2.500 / 5.000). La calculadora ya no
+  limita por nivel (monto hasta Bs 5.000, plazo hasta 12 meses); solo
+  el tope personal por carnet sigue limitando el monto. El desglose
+  interés/cargos mantiene la proporción de la estructura del 8%
+  (3,4% interés + 4,6% cargos): 7% → interés 2,98% + cargos 4,02%;
+  5,5% → interés 2,34% + cargos 3,16%. La tasa queda guardada en el
+  registro (`ti`/`tc`); si un préstamo viejo no la tiene, se usa la
+  tasa de su nivel, como antes.
 - **Un solo préstamo vigente por persona.** Con un préstamo activo
   (saldo restante mayor a cero, no anulado ni cancelado) no se puede
   abrir otro, ni con el mismo carnet ni con la misma cuenta de
