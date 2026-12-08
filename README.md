@@ -6,14 +6,21 @@ un archivo SQLite dentro del mismo servicio. El teléfono y la computadora
 ven lo mismo, y el público y Yamal como dueño prueban en la misma página
 viva: **https://prestamosbalas.com**.
 
-- **Página:** `public/index.html` — generada desde el export v25 con
-  `node scripts/parchear-pagina.js`. No se edita a mano. Idéntica a la
-  de la versión con PostgreSQL (mismo archivo, mismo hash).
+- **Página:** `public/index.html` — la v25 del artefacto
+  `prestamos-balas-pagina-web` con los parches del servidor y los
+  cambios que Yamal fue pidiendo después (fotos, reglas de crédito,
+  QR/WhatsApp en el servidor, tramos de tasa por monto, aviso de
+  firma solo del dueño, mensaje de pago amortizable). Se edita
+  **directamente en este archivo**: `scripts/parchear-pagina.js`
+  regenera la página desde el export v25 y NO contiene esos cambios
+  — si se vuelve a correr, se pierden y hay que reaplicarlos (ver
+  "Regeneración de la página" abajo).
 - **Servidor:** `server.js` (Node.js + Express) + `db.js` (SQLite con
   `node:sqlite`, incluido en Node, sin dependencias extra).
 - **Base:** un archivo SQLite con una tabla `pb_estado`, una sola fila
-  con todo el estado (`codigos`, `firmas`, `comprobantes`, `historial`)
-  y un número de versión. Ver `schema.sql`.
+  con todo el estado (`codigos`, `firmas`, `firmasEventos`,
+  `comprobantes`, `historial`, `config`) y un número de versión. Ver
+  `schema.sql`.
 - **Un solo servicio:** no hay base separada prendida. Por eso el uso
   cabe en los $5 del plan Hobby (ver Costo).
 
@@ -30,7 +37,32 @@ cosas pedidas por Yamal:
    comportamiento viejo se mantiene (enlace de Muse detectado o respaldo
    pegado). Cubierto por `test/enlace.test.js`.
 2. **Respaldo:** el JSON de respaldo ahora incluye también las firmas
-   (versión 4). Los respaldos viejos se siguen importando igual.
+   y los eventos de firma (versión 5). Los respaldos viejos se siguen
+   importando igual.
+3. **Tramos de tasa por monto (pedido 2026-12-08):** la tasa de un
+   préstamo nuevo sale del MONTO, no del nivel: hasta Bs 700, 8%
+   mensual; de Bs 701 a Bs 2.500, 7%; de Bs 2.501 a Bs 5.000, 5,5%.
+   El primer préstamo ahora topa en Bs 700 (antes Bs 500). El nivel
+   (Bueno/Regular/Malo) sigue existiendo para la evaluación, los
+   topes y el garante. El desglose interés/cargos mantiene la
+   proporción de la estructura del 8% (3,4% interés + 4,6% cargos):
+   7% → interés 2,98% + cargos 4,02%; 5,5% → interés 2,34% +
+   cargos 3,16%. La tasa queda guardada en el registro de la
+   aprobación (`ti`/`tc`), así la planilla la conserva aunque
+   cambien los tramos después; los préstamos aprobados antes de este
+   cambio conservan su tasa de nivel. Cubierto por
+   `test/tramos-tasa.test.js`.
+4. **Aviso de firma solo para el dueño (pedido 2026-12-08):** cuando
+   un cliente firma su planilla con su código, queda un evento
+   (nombre, código, fecha y hora) en el estado sincronizado, y el
+   dueño lo ve en la sección «Firmas» (detrás del PIN), con un botón
+   para ver la planilla firmada completa. En la vista de cliente no
+   se ve nada de esto. Cubierto por `test/firmas.test.js`.
+5. **Pago amortizable (pedido 2026-12-08):** en la calculadora y en
+   el PDF de la planilla se explica que cada cuota paga el interés
+   del mes y una parte del capital; que el cliente paga su cuota cada
+   mes; y que si tiene todo el capital, puede devolverlo antes de
+   tiempo y terminar el préstamo.
 
 **No cambió nada más:** mismo aspecto, mismos textos, mismos flujos
 (solicitud, aprobación, planilla, firma con código, comprobante,
@@ -111,12 +143,23 @@ veía en ningún lado. Ahora la página las sube solas al servidor:
   fotos no viajan en el respaldo JSON ni en la migración a Postgres
   (son archivos en el volumen, no registros de la base).
 
-## Reglas de crédito nuevas (decisión de Yamal, 2026-12-07)
+## Reglas de crédito nuevas (decisión de Yamal, 2026-12-07; tramos y tope actualizados 2026-12-08)
 
-- **Primera vez: tope Bs 500.** Un cliente sin ningún préstamo previo
-  (ni código ni historial con su carnet) solo puede pedir hasta
-  Bs 500, y la página le dice: "Te ofrecemos hasta Bs 500 porque
-  recién estás construyendo tu crédito con Préstamos Balas."
+- **Primera vez: tope Bs 700** (desde el 2026-12-08; antes Bs 500).
+  Un cliente sin ningún préstamo previo (ni código ni historial con
+  su carnet) solo puede pedir hasta Bs 700, y la página le dice:
+  "Te ofrecemos hasta Bs 700 porque recién estás construyendo tu
+  crédito con Préstamos Balas."
+- **Tasa por monto (2026-12-08):** la tasa de un préstamo nuevo sale
+  del MONTO, no del nivel: hasta Bs 700, 8% mensual; de Bs 701 a
+  Bs 2.500, 7%; de Bs 2.501 a Bs 5.000, 5,5%. El nivel
+  (Bueno/Regular/Malo) sigue existiendo para la evaluación, los topes
+  y el garante, pero la tasa de la calculadora, la planilla y la
+  aprobación es la del tramo. El desglose interés/cargos mantiene la
+  proporción de la estructura del 8% (3,4% interés + 4,6% cargos):
+  7% → interés 2,98% + cargos 4,02%; 5,5% → interés 2,34% + cargos
+  3,16%. La tasa queda guardada en el registro (`ti`/`tc`); si un
+  préstamo viejo no la tiene, se usa la tasa de su nivel, como antes.
 - **Un solo préstamo vigente por persona.** Con un préstamo activo
   (saldo restante mayor a cero, no anulado ni cancelado) no se puede
   abrir otro, ni con el mismo carnet ni con la misma cuenta de
@@ -130,7 +173,7 @@ veía en ningún lado. Ahora la página las sube solas al servidor:
   préstamo el tope sube a Bs 2.500 (el monto final depende de la
   aprobación de Yamal); a los 8 meses el nivel pasa a Bueno (5,5%,
   tope Bs 5.000). Si se atrasa, no progresa y el tope queda en
-  Bs 500. Los clientes actuales no se tocan: sus préstamos y
+  Bs 700. Los clientes actuales no se tocan: sus préstamos y
   condiciones quedan como están; la progresión se calcula desde su
   historial ya registrado.
 - Dónde se ve: la calculadora (escribiendo el carnet muestra el tope
@@ -194,17 +237,18 @@ página los muestra a todos automáticamente:
   la carpeta `fotos/`.
 - **Regeneración de la página:** estos cambios están en
   `scripts/parchear-pagina.js` (sección 4), así que sobreviven a una
-  re-exportación desde el export v25. Ojo: la corrección de las fotos
-  y las reglas de crédito todavía NO están en ese script; si se
-  vuelve a correr desde el export, esas dos se pierden y hay que
-  reaplicarlas.
+  re-exportación desde el export v25. Ojo: la corrección de las fotos,
+  las reglas de crédito, los tramos de tasa por monto, el aviso de
+  firma solo del dueño y el mensaje de pago amortizable todavía NO
+  están en ese script; si se vuelve a correr desde el export, todo
+  eso se pierde y hay que reaplicarlo.
 
 ## Correr en local
 
 ```bash
 cd servidor-sqlite
 npm install
-npm test        # 47 pruebas: fusión, enlace del dominio, API, fotos de la solicitud, reglas de crédito y persistencia SQLite
+npm test        # 90 pruebas: fusión, enlace del dominio, API, fotos de la solicitud, reglas de crédito, tramos de tasa, aviso de firma y persistencia SQLite
 npm start       # sirve en http://localhost:3000, base en datos/
 ```
 
@@ -350,12 +394,13 @@ El dominio es aparte: $11,17/año, ya pagado hasta el 3-dic-2027.
 
 Lo mismo que la página guardaba en cada teléfono, ahora en un solo
 lugar para todos: los códigos de aprobación (PB1-001… con monto,
-plazo, nivel y estado), las firmas (qué código se aceptó y cuándo),
-los comprobantes de pago (con su huella para no aplicar el mismo dos
-veces) y el historial de pagos de cada cliente. Con 5 clientes son
-unos pocos registros; la base crece de a poco con cada préstamo y
-cada pago. No hay nada más guardado: el QR y el WhatsApp de "Ajuste
-del negocio" siguen siendo solo de esa visita, como en la v25.
+plazo, nivel, tasa guardada y estado), las firmas (qué código se
+aceptó y cuándo) y los eventos de firma (nombre, código, fecha y
+hora, para el aviso solo del dueño), los comprobantes de pago (con su
+huella para no aplicar el mismo dos veces) y el historial de pagos de
+cada cliente, más la config del negocio (WhatsApp y QR de pago).
+Con 5 clientes son unos pocos registros; la base crece de a poco con
+cada préstamo y cada pago.
 
 ## Si el negocio crece: pasar a PostgreSQL
 
@@ -370,9 +415,9 @@ Para migrar, dos caminos (el formato del estado es idéntico en las
 dos versiones):
 
 1. **Por la página:** en la versión SQLite, Historial → **Descargar
-   respaldo** (JSON v4, trae códigos, firmas, comprobantes e
-   historial). En la versión Postgres desplegada, Historial →
-   **Cargar respaldo**.
+   respaldo** (JSON v5, trae códigos, firmas, eventos de firma,
+   comprobantes e historial). En la versión Postgres desplegada,
+   Historial → **Cargar respaldo**.
 2. **Con el script** (copia exacta por API, sin tocar archivos):
    ```bash
    node scripts/migrar-a-postgres.js https://prestamosbalas.com https://prestamosbalas.com
