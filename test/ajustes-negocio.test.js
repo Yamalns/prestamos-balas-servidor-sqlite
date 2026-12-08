@@ -502,16 +502,22 @@ function prepararPagina(semilla, respuestaEstado) {
     // La capa con servidor envuelve estas funciones; acá son no-ops.
     codigosSave() {},
     firmasSave() {},
+    firmasEventosSave() {},
     compSave() {},
     histSave() {},
     renderCodigos() {},
+    renderFirmasEventos() {},
     renderHistorial() {},
     renderComprobantes() {},
     renderReciboEstado() {},
+    // completarEventosFirmaDesdeFirmas vive en la sección de firmas
+    // (fuera de la región); acá es un no-op.
+    completarEventosFirmaDesdeFirmas() {},
     // Colecciones del estado: viven fuera de la región, acá se ponen
     // vacías para que la capa las pueda leer y escribir.
     codigosData: {},
     firmasData: {},
+    firmasEventosData: {},
     compData: { items: [] },
     histData: { clientes: {} },
   };
