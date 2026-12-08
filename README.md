@@ -34,12 +34,12 @@ cosas pedidas por Yamal:
 
 **No cambió nada más:** mismo aspecto, mismos textos, mismos flujos
 (solicitud, aprobación, planilla, firma con código, comprobante,
-recibo), mismo QR, misma casilla de depósito, mismo escudo + código
-8337 para el modo dueño, mismos PDFs, mismos mensajes de WhatsApp.
-El QR y el WhatsApp de "Ajuste del negocio" siguen aplicando solo en
-esa visita (están solo en la memoria de la página, como en la v25);
-para cambiarlos de forma permanente hay que editar el archivo de la
-página y volver a desplegar.
+recibo), misma casilla de depósito, mismo escudo + código 8337 para
+el modo dueño, mismos PDFs, mismos mensajes de WhatsApp.
+El QR y el WhatsApp de "Ajuste del negocio" ahora se guardan en el
+servidor (ver "QR de pago y WhatsApp del negocio" abajo): lo que el
+dueño cambia en el panel se ve para todos automáticamente, sin
+editar el archivo.
 
 ## Cómo funciona la sincronización
 
@@ -144,6 +144,60 @@ veía en ningún lado. Ahora la página las sube solas al servidor:
   `pbEvaluarSolicitud`), probado en `test/reglas-credito.test.js`.
   No se toca nada de códigos, firmas, recibos, comprobantes, fotos
   ni sincronización.
+
+## QR de pago y WhatsApp del negocio (decisión de Yamal, 2026-12-07)
+
+Antes, el panel del dueño dejaba cambiar el QR de pago y el número
+de WhatsApp, pero el cambio solo vivía en el navegador de esa visita:
+el QR ni siquiera se guardaba (era solo una vista previa en memoria)
+y el número se perdía al recargar. Los clientes seguían viendo el QR
+y el número viejos. Ahora los dos se guardan en el servidor y la
+página los muestra a todos automáticamente:
+
+- **QR de pago.** En el panel ("Ajuste del negocio — Cambiar el QR
+  de pago") el dueño sube la imagen del QR nuevo y pone su fecha de
+  vencimiento. La página la achica (máx. 1200 px, JPEG 0.8) y la sube
+  a `POST /api/qr-pago`; el archivo queda en `qr-pago/qr-pago.jpg`
+  (un solo archivo vigente, junto a la base, dentro del volumen).
+  `GET /api/qr-pago` lo sirve a todos; `DELETE /api/qr-pago` lo
+  borra cuando el dueño toca "Restaurar QR oficial". La versión del
+  QR queda en la config (`qrVersion`); si el QR del servidor no se
+  puede cargar, la página vuelve sola al QR oficial. Si la subida
+  falla (sin señal, servidor caído), queda la vista previa de esa
+  visita y el dueño lo intenta de nuevo.
+- **Números de WhatsApp.** En el panel ("Ajuste del negocio —
+  WhatsApp del negocio") el dueño ve la lista, agrega números
+  (máximo 5) y quita el que ya no usa; "Restaurar número oficial"
+  vuelve al +1 775 400 8337. Al agregar el primer número, la lista
+  parte del oficial (queda primero); el primero de la lista es el
+  principal: a él apuntan los botones de envío y de aviso. En
+  Contacto se ven todos los números, cada uno con su enlace. Los
+  números se guardan en la config del estado (`whatsapp`), así que
+  viajan en la sincronización como los códigos y el historial.
+- **La config.** Es una colección más del estado (`config`:
+  `{ whatsapp: [...], qrVersion: "", qrVence: "", actualizadoEn: "" }`;
+  lista vacía y `qrVersion` vacío = los valores oficiales de la
+  página). La fusión se queda con la más reciente según
+  `actualizadoEn`, así un aparato con la config vieja no tapa la
+  nueva. La lógica pura vive en `db.js` (`configVacio`,
+  `normalizarConfig`, `fusionarConfig`) y en el bloque autocontenido
+  de la página (`pbConfigVacia`, `pbNormalizarConfig`,
+  `pbFusionarConfig`); si cambia la forma, hay que cambiar las dos.
+  Probado en `test/ajustes-negocio.test.js` (API, fusión y página
+  con un arnés de DOM mínimo).
+- **Límites.** QR: JPG, PNG, WebP o GIF, máximo 3 MB. Números: 8 a
+  15 dígitos, sin repetidos. Sin clave, como el resto de la API (ver
+  "Privacidad de la API" abajo).
+- **Si el negocio crece y se pasa a Postgres:** la config viaja sola
+  con la migración (va dentro del estado), pero el archivo del QR no:
+  hay que copiar la carpeta `qr-pago/` al servidor nuevo, igual que
+  la carpeta `fotos/`.
+- **Regeneración de la página:** estos cambios están en
+  `scripts/parchear-pagina.js` (sección 4), así que sobreviven a una
+  re-exportación desde el export v25. Ojo: la corrección de las fotos
+  y las reglas de crédito todavía NO están en ese script; si se
+  vuelve a correr desde el export, esas dos se pierden y hay que
+  reaplicarlas.
 
 ## Correr en local
 
