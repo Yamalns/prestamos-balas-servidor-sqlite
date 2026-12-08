@@ -6,12 +6,18 @@
 // El archivo vive en un volumen de Railway (/data) para que los
 // datos sobrevivan reinicios y redespliegues (ver README).
 //
-// El estado es un solo documento con cuatro colecciones, iguales a las
+// El estado es un solo documento con cinco colecciones, iguales a las
 // que la página guardaba en localStorage:
 //
 //   codigos:       { "PB1-001": { n, ci, m, p, nv, f, g, db, dc, dt, dq,
-//                                 sol, emitido, estado, firmado }, ... }
+//                                 ti, tc, sol, emitido, estado,
+//                                 firmado }, ... }
 //   firmas:        { "PB1-001": "2026-12-03", ... }  (fecha de aceptación)
+//   firmasEventos: { "PB1-001": { nombre, fecha, hora }, ... }
+//                  Evento de firma para el aviso solo del dueño
+//                  (sección «Firmas»): cuándo firmó cada cliente.
+//                  Un código solo firma una vez: el primer evento
+//                  queda. Se fusiona quedando el más antiguo.
 //   comprobantes:  { items: [ { id, nombre, ci, codigo, cuota, monto,
 //                               fecha, saldo, hash, huella, thumb,
 //                               estado, avisado, presentadoEl, num,
@@ -43,10 +49,67 @@ function estadoVacio() {
   return {
     codigos: {},
     firmas: {},
+    firmasEventos: {},
     comprobantes: { items: [] },
     historial: { clientes: {} },
     config: configVacio(),
   };
+}
+
+// Eventos de firma (aviso solo para el dueño, decisión 2026-12-08).
+// Forma: { "PB1-001": { nombre, fecha: "AAAA-MM-DD", hora: "HH:MM" } }.
+// La hora puede venir vacía en eventos completados desde firmas viejas.
+function eventoFirmaValido(ev) {
+  if (!esObjeto(ev)) return false;
+  if (typeof ev.nombre !== "string") return false;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(ev.fecha || ""))) return false;
+  if (ev.hora !== "" && !/^\d{2}:\d{2}$/.test(String(ev.hora || ""))) {
+    return false;
+  }
+  return true;
+}
+
+function normalizarFirmasEventos(f) {
+  const out = {};
+  if (!esObjeto(f)) return out;
+  Object.keys(f).forEach((codigo) => {
+    if (!/^PB1-\d+$/.test(codigo)) return;
+    const ev = f[codigo];
+    if (eventoFirmaValido(ev)) {
+      out[codigo] = {
+        nombre: String(ev.nombre || ""),
+        fecha: String(ev.fecha),
+        hora: String(ev.hora || ""),
+      };
+    }
+  });
+  return out;
+}
+
+function claveEventoFirma(ev) {
+  // Para comparar dos eventos del mismo código: fecha y hora, con la
+  // hora vacía valiendo como la más tardía (un evento sin hora es un
+  // completado desde una firma vieja).
+  return String(ev.fecha || "") + " " + String(ev.hora || "99:99");
+}
+
+// Un código solo firma una vez: el evento más antiguo es el primero
+// real; en empate gana el del servidor.
+function fusionarFirmasEventos(servidor, cliente) {
+  const out = {};
+  Object.keys(servidor).forEach((k) => {
+    out[k] = servidor[k];
+  });
+  Object.keys(cliente).forEach((codigo) => {
+    if (!out[codigo]) {
+      out[codigo] = cliente[codigo];
+    } else if (cliente[codigo] && out[codigo]) {
+      if (claveEventoFirma(cliente[codigo]) < claveEventoFirma(out[codigo])) {
+        out[codigo] = cliente[codigo];
+      }
+    }
+  });
+  return out;
 }
 
 // Ajustes del negocio (QR de pago y WhatsApp). La página tiene una
@@ -105,7 +168,7 @@ function esObjeto(v) {
   return v !== null && typeof v === "object" && !Array.isArray(v);
 }
 
-// Devuelve una copia limpia del estado, con las cuatro colecciones en
+// Devuelve una copia limpia del estado, con las cinco colecciones en
 // su forma correcta. Lo que venga roto o con otra forma se descarta
 // (esa colección queda como la tenía el servidor).
 function normalizarEstado(e) {
@@ -113,6 +176,7 @@ function normalizarEstado(e) {
   if (!esObjeto(e)) return out;
   if (esObjeto(e.codigos)) out.codigos = e.codigos;
   if (esObjeto(e.firmas)) out.firmas = e.firmas;
+  out.firmasEventos = normalizarFirmasEventos(e.firmasEventos);
   if (esObjeto(e.comprobantes) && Array.isArray(e.comprobantes.items)) {
     out.comprobantes = { items: e.comprobantes.items };
   }
@@ -296,6 +360,7 @@ function fusionarEstado(servidor, cliente) {
     estado: {
       codigos: cod.codigos,
       firmas: fusionarFirmas(s.firmas, c.firmas),
+      firmasEventos: fusionarFirmasEventos(s.firmasEventos, c.firmasEventos),
       comprobantes: fusionarComprobantes(s.comprobantes, c.comprobantes),
       historial: fusionarHistorial(s.historial.clientes, c.historial.clientes),
       config: fusionarConfig(s.config, c.config),
@@ -415,6 +480,8 @@ module.exports = {
   estadoVacio,
   normalizarEstado,
   fusionarEstado,
+  normalizarFirmasEventos,
+  fusionarFirmasEventos,
   configVacio,
   normalizarConfig,
   fusionarConfig,
