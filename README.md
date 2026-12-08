@@ -274,6 +274,20 @@ veía en ningún lado. Ahora la página las sube solas al servidor:
   borra al importar un respaldo que lo trae vacío; y si un préstamo
   quedó sin ligar (por ejemplo Rosa María, PB1-002), el dueño puede
   vincular o cambiar el código SOL-XXXXXX desde el mismo detalle.
+  **Subir las fotos desde el teléfono del dueño (2026-12-08):** si la
+  solicitud llegó con las fotos como "cargada — la adjunto en este
+  chat", esas fotos nunca llegaron al servidor (la subida falló) y
+  solo están como adjuntos en el chat de WhatsApp, con el nombre
+  original del teléfono (un UUID, por ejemplo
+  `18d5a954-3ca4-4e55-933f-4f993ac34733.jpeg`). Un UUID NO es una ruta
+  del servidor y no hay código SOL que encontrar: el control Vincular
+  no acepta UUIDs. En el detalle del cliente, el dueño tiene "Subir
+  las fotos de la solicitud" (carnet anverso y reverso, foto actual y
+  QR de depósito): las elige desde su teléfono, se suben a
+  `POST /api/foto` con su rol, y si el préstamo no tenía SOL se crea
+  uno nuevo y se liga solo. Así el detalle de Rosa María muestra su
+  foto redonda, su QR, su carnet y su foto actual. Tests:
+  `test/firmas-detalle.test.js`.
   Si el historial está vacío, no se rompe. Tests:
   `test/firmas-detalle.test.js` y `test/respaldo-sync.test.js`.
 - **Resumen "Hoy" para el dueño (2026-12-08):** arriba de la página,
@@ -423,7 +437,7 @@ página los muestra a todos automáticamente:
 ```bash
 cd servidor-sqlite
 npm install
-npm test        # 207 pruebas: fusión, enlace del dominio, API, fotos de la solicitud, reglas de crédito, tramos de tasa, aviso de firma, vista de cliente, tramos en la calculadora y en la aprobación, garante obligatorio en la primera vez, menú final al pie, respaldo (carga con fusión y config, y el solId no se pierde al fusionar), resguardo contra estado vacío del servidor, guardado manual en el servidor (solo en el pie, al final de todo), botones generales solo al final (Actualizar página; Guardar en servidor y actualizar página), Firmas con firmados sin evento y detalle clicable, resumen "Hoy" del dueño, "Guardado en el servidor ✓" con fecha y hora junto al QR y al WhatsApp, actualización sola cada 30 segundos ("Actualizado solo: fecha y hora"), detalle del cliente con fotos de la solicitud y datos del depósito (caso Kevin PB1-003 / SOL-SB7U9F), lista de Historial con todos los clientes conocidos (también los firmados sin pagos), icono redondo con la foto del cliente, vincular fotos (SOL-XXXXXX) y solId en el enlace de aprobación, y persistencia SQLite
+npm test        # 216 pruebas: fusión, enlace del dominio, API, fotos de la solicitud, reglas de crédito, tramos de tasa, aviso de firma, vista de cliente, tramos en la calculadora y en la aprobación, garante obligatorio en la primera vez, menú final al pie, respaldo (carga con fusión y config, y el solId no se pierde al fusionar), resguardo contra estado vacío del servidor, guardado manual en el servidor (solo en el pie, al final de todo), botones generales solo al final (Actualizar página; Guardar en servidor y actualizar página), Firmas con firmados sin evento y detalle clicable, resumen "Hoy" del dueño, "Guardado en el servidor ✓" con fecha y hora junto al QR y al WhatsApp, actualización sola cada 30 segundos ("Actualizado solo: fecha y hora"), detalle del cliente con fotos de la solicitud y datos del depósito (caso Kevin PB1-003 / SOL-SB7U9F), lista de Historial con todos los clientes conocidos (también los firmados sin pagos), icono redondo con la foto del cliente, vincular fotos (SOL-XXXXXX) y solId en el enlace de aprobación, subir las fotos de la solicitud desde el teléfono del dueño (caso Rosa María PB1-002: sin SOL, sus 4 fotos solo estaban en el chat de WhatsApp), y persistencia SQLite
 npm start       # sirve en http://localhost:3000, base en datos/
 ```
 
@@ -643,7 +657,7 @@ negocio ya lo justifique.
 | `test/solicitud-garante.test.js` | Pruebas del garante obligatorio en la primera vez (bloqueo sin garante, texto de la solicitud) |
 | `test/menu-final.test.js` | Pruebas del menú final al pie (mismos enlaces que arriba, dueño solo en modo dueño) |
 | `test/respaldo-sync.test.js` | Pruebas del respaldo (descarga con config, carga con fusión y el solId no se pierde al fusionar, respaldo viejo sin config, archivo inválido), del resguardo contra estado vacío del servidor, de los botones generales solo al final de todo (Actualizar página; Guardar en servidor y actualizar página), de la actualización sola cada 30 segundos ("Actualizado solo: fecha y hora") y del "Guardado en el servidor ✓" junto al QR y al WhatsApp |
-| `test/firmas-detalle.test.js` | Pruebas de Firmas (firmados sin evento, detalle clicable con historial y fotos, cargar fotos) y del resumen "Hoy" del dueño; del detalle del cliente con fotos de la solicitud y datos del depósito (caso Kevin PB1-003 / SOL-SB7U9F), de la lista de Historial con todos los clientes conocidos (también los firmados sin pagos), del icono redondo con la foto del cliente, de vincular fotos (SOL-XXXXXX) y del solId en el enlace de aprobación |
+| `test/firmas-detalle.test.js` | Pruebas de Firmas (firmados sin evento, detalle clicable con historial y fotos, cargar fotos) y del resumen "Hoy" del dueño; del detalle del cliente con fotos de la solicitud y datos del depósito (caso Kevin PB1-003 / SOL-SB7U9F), de la lista de Historial con todos los clientes conocidos (también los firmados sin pagos), del icono redondo con la foto del cliente, de vincular fotos (SOL-XXXXXX) y del solId en el enlace de aprobación; y de subir las fotos de la solicitud desde el teléfono del dueño (caso Rosa María PB1-002: sin SOL, sus 4 fotos solo estaban en el chat de WhatsApp) |
 | `railway.json` | Arranque y chequeo de salud para Railway |
 | `.env.example` | Variables para correr en local (`SQLITE_PATH`, `FOTOS_DIR`) |
 | `package.json` | Dependencias (`express` solo; SQLite viene en Node) y `npm test` / `npm start` |
