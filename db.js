@@ -19,6 +19,17 @@
 //   historial:     { clientes: { "<carnet solo dígitos>": { nombre, carnet,
 //                               plan, pagos: [ { id, cuota, venc, pago,
 //                               monto } ] } } }
+//   config:        { whatsapp: ["17754008337", ...], qrVersion: "",
+//                    qrVence: "", actualizadoEn: "" }
+//                    Ajustes del negocio que el dueño cambia desde el
+//                    panel: los números de WhatsApp (todos se ven en la
+//                    página, el primero es el principal) y la versión
+//                    del QR de pago guardado en el servidor
+//                    (/api/qr-pago). Lista vacía y qrVersion vacío =
+//                    los valores oficiales de la página. Solo el dueño
+//                    los cambia; la fusión se queda con el más reciente
+//                    según actualizadoEn, así un aparato con la config
+//                    vieja no tapa la nueva.
 //
 // Todo el estado vive en una sola fila (id = 1) de la tabla pb_estado
 // (archivo SQLite, columna datos como JSON en texto), con un número
@@ -34,7 +45,60 @@ function estadoVacio() {
     firmas: {},
     comprobantes: { items: [] },
     historial: { clientes: {} },
+    config: configVacio(),
   };
+}
+
+// Ajustes del negocio (QR de pago y WhatsApp). La página tiene una
+// copia idéntica de estas tres funciones puras en su bloque de
+// «ajustes del negocio»: si cambia la forma, hay que cambiar las dos
+// (ver test/ajustes-negocio.test.js, que las compara).
+const WA_MAX_NUMEROS = 5;
+
+function configVacio() {
+  return { whatsapp: [], qrVersion: "", qrVence: "", actualizadoEn: "" };
+}
+
+function normalizarConfig(c) {
+  const out = configVacio();
+  if (!esObjeto(c)) return out;
+  if (Array.isArray(c.whatsapp)) {
+    const vistos = {};
+    c.whatsapp.forEach(function (n) {
+      const d = String(n || "").replace(/\D/g, "");
+      if (
+        d.length >= 8 &&
+        d.length <= 15 &&
+        !vistos[d] &&
+        out.whatsapp.length < WA_MAX_NUMEROS
+      ) {
+        vistos[d] = true;
+        out.whatsapp.push(d);
+      }
+    });
+  }
+  if (typeof c.qrVersion === "string") {
+    out.qrVersion = c.qrVersion.slice(0, 64);
+  }
+  if (
+    typeof c.qrVence === "string" &&
+    /^\d{4}-\d{2}-\d{2}$/.test(c.qrVence)
+  ) {
+    out.qrVence = c.qrVence;
+  }
+  if (typeof c.actualizadoEn === "string") {
+    out.actualizadoEn = c.actualizadoEn.slice(0, 64);
+  }
+  return out;
+}
+
+// Gana la config más reciente según actualizadoEn; en empate (o sin
+// fecha en ninguna de las dos) gana la del servidor.
+function fusionarConfig(servidor, cliente) {
+  const s = normalizarConfig(servidor);
+  const c = normalizarConfig(cliente);
+  if ((c.actualizadoEn || "") > (s.actualizadoEn || "")) return c;
+  return s;
 }
 
 function esObjeto(v) {
@@ -55,6 +119,7 @@ function normalizarEstado(e) {
   if (esObjeto(e.historial) && esObjeto(e.historial.clientes)) {
     out.historial = { clientes: e.historial.clientes };
   }
+  out.config = normalizarConfig(e.config);
   return out;
 }
 
@@ -233,6 +298,7 @@ function fusionarEstado(servidor, cliente) {
       firmas: fusionarFirmas(s.firmas, c.firmas),
       comprobantes: fusionarComprobantes(s.comprobantes, c.comprobantes),
       historial: fusionarHistorial(s.historial.clientes, c.historial.clientes),
+      config: fusionarConfig(s.config, c.config),
     },
     renombrados: cod.renombrados,
   };
@@ -349,6 +415,10 @@ module.exports = {
   estadoVacio,
   normalizarEstado,
   fusionarEstado,
+  configVacio,
+  normalizarConfig,
+  fusionarConfig,
+  WA_MAX_NUMEROS,
   crearBase,
   iniciarEsquema,
   cargarEstado,
