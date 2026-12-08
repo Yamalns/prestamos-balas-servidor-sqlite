@@ -183,6 +183,21 @@ veía en ningún lado. Ahora la página las sube solas al servidor:
   su carnet) solo puede pedir hasta Bs 700, y la página le dice:
   "Te ofrecemos hasta Bs 700 porque recién estás construyendo tu
   crédito con Préstamos Balas."
+- **Garante obligatorio en la primera vez, desde la solicitud
+  (2026-12-08):** el formulario de solicitud pregunta "¿Es tu
+  primera vez pidiendo un préstamo con Préstamos Balas?" (Sí / No).
+  Si es primera vez, el garante es obligatorio (nombre, celular y
+  foto actual del garante): el select de garante queda fijo en
+  "sí" y la solicitud no se arma — ni se envía por WhatsApp, ni se
+  copia, ni se descarga — sin garante, con el mensaje: "Como es tu
+  primera vez, necesitás un garante sí o sí: tu primer préstamo es
+  de hasta Bs 700, máximo 3 meses y con garante." Si no es primera
+  vez, el garante sigue siendo opcional, como antes. El texto de
+  la solicitud que viaja por WhatsApp lleva "Primera vez pidiendo
+  un préstamo: Sí / No" y los datos del garante cuando se lo
+  cargó. La validación de la aprobación (tramo 1 exige garante)
+  queda como red de seguridad, sin tocar. Tests:
+  `test/solicitud-garante.test.js`.
 - **Tasa por monto (2026-12-08):** la tasa de un préstamo nuevo sale
   del MONTO, no del nivel: hasta Bs 700, 8% mensual; de Bs 701 a
   Bs 2.500, 7%; de Bs 2.501 a Bs 5.000, 5,5%. El nivel
@@ -311,7 +326,7 @@ página los muestra a todos automáticamente:
 ```bash
 cd servidor-sqlite
 npm install
-npm test        # 130 pruebas: fusión, enlace del dominio, API, fotos de la solicitud, reglas de crédito, tramos de tasa, aviso de firma, vista de cliente, tramos en la calculadora y en la aprobación, y persistencia SQLite
+npm test        # 139 pruebas: fusión, enlace del dominio, API, fotos de la solicitud, reglas de crédito, tramos de tasa, aviso de firma, vista de cliente, tramos en la calculadora y en la aprobación, garante obligatorio en la primera vez, y persistencia SQLite
 npm start       # sirve en http://localhost:3000, base en datos/
 ```
 
@@ -528,6 +543,7 @@ negocio ya lo justifique.
 | `test/servidor.test.js` | Pruebas de la API con base SQLite en memoria |
 | `test/sqlite.test.js` | Pruebas de persistencia en archivo (cierre/reapertura, WAL) |
 | `test/fotos.test.js` | Pruebas de las fotos de la solicitud (subida, listado, rechazos) |
+| `test/solicitud-garante.test.js` | Pruebas del garante obligatorio en la primera vez (bloqueo sin garante, texto de la solicitud) |
 | `railway.json` | Arranque y chequeo de salud para Railway |
 | `.env.example` | Variables para correr en local (`SQLITE_PATH`, `FOTOS_DIR`) |
 | `package.json` | Dependencias (`express` solo; SQLite viene en Node) y `npm test` / `npm start` |
