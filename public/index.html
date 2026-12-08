@@ -1074,11 +1074,14 @@ body.owner-mode .owner-banner{display:flex !important}
       <div id="histPagos"></div>
       <div class="gen-actions">
         <button type="button" class="btn btn-navy" id="btnDescargarRespaldo">Descargar respaldo del historial</button>
-        <label class="btn btn-line" for="histImportFile" style="cursor:pointer">Restaurar un respaldo</label>
+        <label class="btn btn-line" for="histImportFile" style="cursor:pointer">Cargar respaldo</label>
         <input type="file" id="histImportFile" accept="application/json,.json" hidden>
+        <button type="button" class="btn btn-navy owner-only" id="btnGuardarServidor">Guardar en el servidor</button>
       </div>
       <p class="doc-status" id="histBackupStatus" aria-live="polite"></p>
-      <p style="color:var(--muted);font-size:.92rem;margin:12px 0 0">El respaldo es un archivo con todo el historial registrado en este teléfono. Guardalo en un lugar seguro: si cambiás o perdés el teléfono, con «Restaurar un respaldo» volvés a cargar todo acá.</p>
+      <p class="doc-status" id="guardarServidorStatus" aria-live="polite"></p>
+      <p style="color:var(--muted);font-size:.92rem;margin:6px 0 0" id="ultimoGuardado">Último guardado: todavía no se guardó en el servidor.</p>
+      <p style="color:var(--muted);font-size:.92rem;margin:12px 0 0">El respaldo es un archivo con todo el historial registrado en este teléfono. Guardalo en un lugar seguro: si cambiás o perdés el teléfono, con «Cargar respaldo» volvés a cargar todo acá, sin borrar lo que ya hay.</p>
     </div>
   </div>
 </section>
@@ -5226,8 +5229,205 @@ body.owner-mode .owner-banner{display:flex !important}
     });
   }
 
+  /* ---------- Respaldo: importar fusionando (no borrar) ----------
+     Al cargar un respaldo (por ejemplo, el de la página vieja) los
+     datos se UNEN con los que ya hay en este teléfono, por clave, con
+     las mismas reglas que la fusión del servidor (db.js): ningún
+     registro se borra ni se duplica. La config se fusiona prefiriendo
+     los valores no vacíos, así el QR y el WhatsApp del teléfono no se
+     pierden si el respaldo no trae ajustes. */
+  function pbRespaldoEsObjeto(v){ return v !== null && typeof v === "object" && !Array.isArray(v); }
+  function pbPrioridadEstadoRespaldo(estado){
+    if (estado === "firmado") return 3;
+    if (estado === "anulado") return 2;
+    return 1; // "emitido" o cualquier otro valor
+  }
+  function pbSiguienteCodigoLibreRespaldo(codigos){
+    var max = 0;
+    Object.keys(codigos).forEach(function(k){
+      var m = k.match(/^PB1-(\d+)$/);
+      if (m) max = Math.max(max, parseInt(m[1], 10));
+    });
+    var n = max + 1;
+    while (codigos["PB1-" + String(n).padStart(3, "0")]) n++;
+    return "PB1-" + String(n).padStart(3, "0");
+  }
+  function pbMismoPrestamoRespaldo(a, b){
+    if (!pbRespaldoEsObjeto(a) || !pbRespaldoEsObjeto(b)) return false;
+    return String(a.n || "") === String(b.n || "") &&
+      String(a.ci || "").replace(/\D/g, "") === String(b.ci || "").replace(/\D/g, "") &&
+      Number(a.m) === Number(b.m) && Number(a.p) === Number(b.p) &&
+      String(a.nv || "") === String(b.nv || "");
+  }
+  function pbClaveEventoFirmaRespaldo(ev){
+    return String((ev && ev.fecha) || "") + " " + String((ev && ev.hora) || "99:99");
+  }
+  function pbFusionarRespaldoCodigos(local, archivo){
+    var out = {}, nuevos = 0, renombrados = {};
+    Object.keys(local || {}).forEach(function(k){ out[k] = local[k]; });
+    Object.keys(archivo || {}).forEach(function(codigo){
+      var regC = archivo[codigo];
+      if (!pbRespaldoEsObjeto(regC)) return;
+      if (!out[codigo]){ out[codigo] = regC; nuevos++; return; }
+      var regS = out[codigo];
+      if (pbMismoPrestamoRespaldo(regS, regC)){
+        var merged = Object.assign({}, regS, regC);
+        merged.estado = pbPrioridadEstadoRespaldo(regS.estado) >= pbPrioridadEstadoRespaldo(regC.estado) ? regS.estado : regC.estado;
+        if (regS.firmado && regC.firmado) merged.firmado = regS.firmado <= regC.firmado ? regS.firmado : regC.firmado;
+        else merged.firmado = regS.firmado || regC.firmado || "";
+        out[codigo] = merged;
+        return;
+      }
+      /* Préstamos distintos con el mismo código (la página vieja y esta
+         numeran por separado): el local se queda con el código y el del
+         respaldo se guarda con el siguiente código libre. Nunca se tira
+         un préstamo. */
+      var nuevo = pbSiguienteCodigoLibreRespaldo(out);
+      out[nuevo] = regC;
+      renombrados[codigo] = nuevo;
+      nuevos++;
+    });
+    return { codigos: out, nuevos: nuevos, renombrados: renombrados };
+  }
+  function pbFusionarRespaldoHistorial(local, archivo){
+    var out = {}, nuevosClientes = 0, nuevosPagos = 0;
+    Object.keys(local || {}).forEach(function(k){ out[k] = local[k]; });
+    Object.keys(archivo || {}).forEach(function(carnet){
+      var cliC = archivo[carnet];
+      if (!pbRespaldoEsObjeto(cliC)) return;
+      if (!out[carnet]){
+        out[carnet] = cliC;
+        nuevosClientes++;
+        nuevosPagos += (cliC.pagos || []).filter(function(pg){ return pg && pg.id; }).length;
+        return;
+      }
+      var cliS = out[carnet];
+      var pagosPorId = {};
+      (cliS.pagos || []).forEach(function(pg){ if (pg && pg.id) pagosPorId[pg.id] = pg; });
+      (cliC.pagos || []).forEach(function(pg){ if (pg && pg.id && !pagosPorId[pg.id]){ pagosPorId[pg.id] = pg; nuevosPagos++; } });
+      out[carnet] = {
+        nombre: cliS.nombre || cliC.nombre || "",
+        carnet: cliS.carnet || cliC.carnet || carnet,
+        plan: cliS.plan || cliC.plan || null,
+        pagos: Object.keys(pagosPorId).map(function(id){ return pagosPorId[id]; })
+      };
+    });
+    return { clientes: out, nuevosClientes: nuevosClientes, nuevosPagos: nuevosPagos };
+  }
+  function pbPrioridadComprobanteRespaldo(estado){
+    if (estado === "aprobado" || estado === "rechazado") return 2;
+    return 1; // "pendiente"
+  }
+  function pbClaveComprobanteRespaldo(it){
+    if (it.hash) return "hash:" + it.hash;
+    if (it.huella) return "huella:" + it.huella;
+    return "id:" + it.id;
+  }
+  function pbFusionarRespaldoComprobantes(local, archivo){
+    var porClave = {}, orden = [], nuevos = 0, clavesLocales = {};
+    ((local && local.items) || []).forEach(function(it){
+      if (!pbRespaldoEsObjeto(it) || !it.id) return;
+      clavesLocales[pbClaveComprobanteRespaldo(it)] = true;
+    });
+    function meter(it, contar){
+      if (!pbRespaldoEsObjeto(it) || !it.id) return;
+      var clave = pbClaveComprobanteRespaldo(it);
+      if (!porClave[clave]){
+        porClave[clave] = it; orden.push(clave);
+        if (contar && !clavesLocales[clave]) nuevos++;
+        return;
+      }
+      var viejo = porClave[clave];
+      var elegido = viejo;
+      if (pbPrioridadComprobanteRespaldo(it.estado) > pbPrioridadComprobanteRespaldo(viejo.estado)) elegido = it;
+      if (!elegido.thumb && it.thumb) elegido = Object.assign({}, elegido, { thumb: it.thumb });
+      porClave[clave] = elegido;
+    }
+    ((local && local.items) || []).forEach(function(it){ meter(it, false); });
+    ((archivo && archivo.items) || []).forEach(function(it){ meter(it, true); });
+    return { comprobantes: { items: orden.map(function(c){ return porClave[c]; }) }, nuevos: nuevos };
+  }
+  function pbFusionarRespaldoFirmas(local, archivo, renombrados){
+    var out = {}, nuevos = 0;
+    Object.keys(local || {}).forEach(function(k){ out[k] = local[k]; });
+    Object.keys(archivo || {}).forEach(function(codigo){
+      var clave = (renombrados && renombrados[codigo]) || codigo;
+      var val = archivo[codigo];
+      if (val === undefined || val === null || val === "") return;
+      if (!out[clave]){ out[clave] = val; nuevos++; return; }
+      if (String(val) < String(out[clave])) out[clave] = val; // la fecha más antigua es la primera aceptación
+    });
+    return { firmas: out, nuevos: nuevos };
+  }
+  function pbFusionarRespaldoFirmasEventos(local, archivo, renombrados){
+    var out = {}, nuevos = 0;
+    Object.keys(local || {}).forEach(function(k){ out[k] = local[k]; });
+    Object.keys(archivo || {}).forEach(function(codigo){
+      var clave = (renombrados && renombrados[codigo]) || codigo;
+      var ev = archivo[codigo];
+      if (!pbRespaldoEsObjeto(ev) || !ev.fecha) return;
+      if (!out[clave]){ out[clave] = ev; nuevos++; return; }
+      if (pbClaveEventoFirmaRespaldo(ev) < pbClaveEventoFirmaRespaldo(out[clave])) out[clave] = ev;
+    });
+    return { firmasEventos: out, nuevos: nuevos };
+  }
+  function pbElegirAjusteRespaldo(localV, archivoV, localF, archivoF){
+    if (!archivoV) return localV || "";
+    if (!localV) return archivoV;
+    if (localV === archivoV) return localV;
+    if ((archivoF || "") > (localF || "")) return archivoV;
+    return localV;
+  }
+  function pbFusionarConfigRespaldo(local, archivo){
+    var l = pbNormalizarConfig(local);
+    if (!archivo || typeof archivo !== "object") return l;
+    var f = pbNormalizarConfig(archivo);
+    if (!f.whatsapp.length && !f.qrVersion && !f.qrVence) return l; // el respaldo no trae ajustes: no tocar los del teléfono
+    var out = pbConfigVacia();
+    var vistos = {};
+    l.whatsapp.concat(f.whatsapp).forEach(function(n){
+      if (!vistos[n] && out.whatsapp.length < WA_MAX_NUMEROS){ vistos[n] = true; out.whatsapp.push(n); }
+    });
+    out.qrVersion = pbElegirAjusteRespaldo(l.qrVersion, f.qrVersion, l.actualizadoEn, f.actualizadoEn);
+    out.qrVence = pbElegirAjusteRespaldo(l.qrVence, f.qrVence, l.actualizadoEn, f.actualizadoEn);
+    out.actualizadoEn = (l.actualizadoEn || "") > (f.actualizadoEn || "") ? l.actualizadoEn : f.actualizadoEn;
+    return out;
+  }
+  function pbValidarRespaldo(d){
+    if (!d || typeof d !== "object" || Array.isArray(d)) return "Ese archivo no es un respaldo válido.";
+    if (d.app !== undefined && d.app !== "prestamos-balas") return "Ese archivo no es un respaldo de Préstamos Balas.";
+    if (d.tipo !== undefined && d.tipo !== "historial-de-pagos") return "Ese archivo no es un respaldo del historial de pagos.";
+    if (d.version !== undefined && (typeof d.version !== "number" || d.version < 1 || d.version > 5)) return "Ese respaldo es de una versión que esta página no reconoce.";
+    if (!d.clientes || typeof d.clientes !== "object" || Array.isArray(d.clientes)) return "Ese archivo no trae el historial de clientes.";
+    return "";
+  }
+  function pbFusionarRespaldo(local, archivo){
+    var cod = pbFusionarRespaldoCodigos(local.codigos, archivo.codigos);
+    var his = pbFusionarRespaldoHistorial(local.historial && local.historial.clientes, archivo.clientes);
+    var comp = pbFusionarRespaldoComprobantes(local.comprobantes, archivo.comprobantes);
+    var fir = pbFusionarRespaldoFirmas(local.firmas, archivo.firmas, cod.renombrados);
+    var eve = pbFusionarRespaldoFirmasEventos(local.firmasEventos, archivo.firmasEventos, cod.renombrados);
+    var cfg = pbFusionarConfigRespaldo(local.config, archivo.config);
+    return {
+      estado: {
+        codigos: cod.codigos,
+        firmas: fir.firmas,
+        firmasEventos: eve.firmasEventos,
+        comprobantes: comp.comprobantes,
+        historial: { clientes: his.clientes },
+        config: cfg
+      },
+      cuentas: {
+        codigos: cod.nuevos, clientes: his.nuevosClientes, pagos: his.nuevosPagos,
+        comprobantes: comp.nuevos, firmas: fir.nuevos,
+        renombrados: Object.keys(cod.renombrados).length,
+        configCambio: JSON.stringify(cfg) !== JSON.stringify(pbNormalizarConfig(local.config))
+      }
+    };
+  }
+
   document.getElementById("btnDescargarRespaldo").addEventListener("click", function(){
-    var texto = JSON.stringify({ app: "prestamos-balas", tipo: "historial-de-pagos", version: 5, clientes: histData.clientes, codigos: codigosData, comprobantes: compData, firmas: firmasData, firmasEventos: firmasEventosData }, null, 2);
+    var texto = JSON.stringify({ app: "prestamos-balas", tipo: "historial-de-pagos", version: 5, clientes: histData.clientes, codigos: codigosData, comprobantes: compData, firmas: firmasData, firmasEventos: firmasEventosData, config: configData }, null, 2);
     descargarTexto(texto, "respaldo-historial-prestamos-balas.json");
     histBackupStatus.textContent = "Respaldo descargado: guardalo en un lugar seguro (tu correo, tu nube o una memoria).";
   });
@@ -5237,42 +5437,90 @@ body.owner-mode .owner-banner{display:flex !important}
     if (!file) return;
     var reader = new FileReader();
     reader.onload = function(){
-      try {
-        var d = JSON.parse(String(reader.result || ""));
-        if (!d || !d.clientes || typeof d.clientes !== "object") throw new Error("formato");
-        histData = { clientes: d.clientes };
-        histSave();
-        renderHistorial();
-        if (d.codigos && typeof d.codigos === "object"){
-          codigosData = d.codigos;
-          codigosSave();
-          renderCodigos();
-        }
-        if (d.comprobantes && d.comprobantes.items && typeof d.comprobantes.items.length === "number"){
-          compData = d.comprobantes;
-          compSave();
-          renderComprobantes();
-          renderReciboEstado();
-        }
-        if (d.firmas && typeof d.firmas === "object"){
-          firmasData = d.firmas;
-          firmasSave();
-        }
-        if (d.firmasEventos && typeof d.firmasEventos === "object"){
-          firmasEventosData = d.firmasEventos;
-          firmasEventosSave();
-          renderFirmasEventos();
-        }
-        histBackupStatus.textContent = "Respaldo restaurado: el historial de este teléfono ahora es el del archivo cargado" + (d.codigos ? ", con su registro de códigos de firma" : "") + (d.comprobantes ? " y sus comprobantes en revisión." : ".");
-      } catch(e){
-        histBackupStatus.textContent = "Ese archivo no es un respaldo válido del historial. No se cambió nada.";
+      var d = null, error = "";
+      try { d = JSON.parse(String(reader.result || "")); } catch(e){ error = "Ese archivo no es un respaldo válido del historial."; }
+      if (!error) error = pbValidarRespaldo(d);
+      if (error){
+        histBackupStatus.textContent = error + " No se cambió nada.";
+        return;
       }
+      /* La carga FUSIONA: une lo del archivo con lo que ya hay en este
+         teléfono, sin borrar ni duplicar nada. */
+      var fusion = pbFusionarRespaldo({
+        codigos: codigosData, firmas: firmasData, firmasEventos: firmasEventosData,
+        comprobantes: compData, historial: histData, config: configData
+      }, d);
+      codigosData = fusion.estado.codigos;
+      firmasData = fusion.estado.firmas;
+      firmasEventosData = fusion.estado.firmasEventos;
+      compData = fusion.estado.comprobantes;
+      histData = fusion.estado.historial;
+      configData = fusion.estado.config;
+      codigosSave(); firmasSave(); firmasEventosSave(); compSave(); histSave();
+      configGuardarLocal(); configAplicar();
+      renderCodigos(); renderHistorial(); renderComprobantes(); renderReciboEstado(); renderFirmasEventos();
+      var c = fusion.cuentas;
+      function plural(n, uno, varios){ return n + " " + (n === 1 ? uno : varios); }
+      var mensaje = "Respaldo cargado: se agregaron " + plural(c.codigos, "código", "códigos") + ", " + plural(c.clientes, "cliente", "clientes") + " y " + plural(c.pagos, "pago", "pagos") + ".";
+      if (c.comprobantes) mensaje += " También " + plural(c.comprobantes, "comprobante", "comprobantes") + ".";
+      if (c.renombrados) mensaje += " " + c.renombrados + (c.renombrados === 1 ? " código se guardó" : " códigos se guardaron") + " con otro número porque ese código ya estaba usado por otro préstamo.";
+      if (c.configCambio) mensaje += " Ajustes del negocio (QR y WhatsApp) actualizados.";
+      histBackupStatus.textContent = mensaje;
+      /* Se sube al servidor para que los datos lleguen a todos los aparatos. */
+      if (typeof pbEnviarEstado === "function"){ try { pbEnviarEstado(); } catch(e){} }
     };
     reader.readAsText(file);
   });
   renderHistorial();
   renderComprobantes();
   renderReciboEstado();
+
+  /* ---------- Guardar en el servidor (manual) ----------
+     Solo modo dueño. Envía el estado local al servidor, después verifica
+     con GET /api/estado que el servidor lo tenga y muestra confirmación
+     con fecha, hora y cantidades. Si el servidor no responde o falla,
+     muestra el error en claro y NO borra nada local (este flujo solo lee
+     los datos del teléfono y los manda; nunca reemplaza lo local). */
+  var btnGuardarServidor = document.getElementById("btnGuardarServidor");
+  var guardarServidorStatus = document.getElementById("guardarServidorStatus");
+  if (btnGuardarServidor){
+    btnGuardarServidor.addEventListener("click", function(){
+      if (btnGuardarServidor.disabled) return;
+      if (typeof fetch !== "function"){
+        guardarServidorStatus.textContent = "No se pudo guardar en el servidor: este navegador no permite enviar datos. Tus datos siguen guardados en este teléfono, no se borró nada.";
+        return;
+      }
+      btnGuardarServidor.disabled = true;
+      guardarServidorStatus.textContent = "Guardando en el servidor…";
+      var estadoLocal = { codigos: codigosData, firmas: firmasData, firmasEventos: firmasEventosData, comprobantes: compData, historial: histData, config: configData };
+      var ahora = new Date();
+      fetch("/api/estado", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(estadoLocal) })
+        .then(function(r){ if (!r.ok) throw new Error("el servidor respondió " + r.status); return r.json(); })
+        .then(function(){
+          return fetch("/api/estado", { cache: "no-store" })
+            .then(function(r){ if (!r.ok) throw new Error("el servidor respondió " + r.status); return r.json(); });
+        })
+        .then(function(verif){
+          var nCodLocal = Object.keys(codigosData || {}).length;
+          var nCliLocal = (histData && histData.clientes) ? Object.keys(histData.clientes).length : 0;
+          var nCodServ = (verif.codigos && typeof verif.codigos === "object") ? Object.keys(verif.codigos).length : 0;
+          var nCliServ = (verif.historial && verif.historial.clientes) ? Object.keys(verif.historial.clientes).length : 0;
+          if (nCodServ < nCodLocal || nCliServ < nCliLocal){
+            throw new Error("el servidor no devolvió todos los datos");
+          }
+          try { pbAplicarEstado(verif); } catch(e){}
+          var fechaISO = ahora.toISOString();
+          try { pbActualizarUltimoGuardado(verif, fechaISO); } catch(e){}
+          var nFir = (verif.firmas && typeof verif.firmas === "object") ? Object.keys(verif.firmas).length : 0;
+          var nComp = (verif.comprobantes && verif.comprobantes.items) ? verif.comprobantes.items.length : 0;
+          guardarServidorStatus.textContent = "Guardado en el servidor el " + pbFechaHoraBonita(fechaISO) + ": " + nCodServ + (nCodServ === 1 ? " código" : " códigos") + ", " + nFir + (nFir === 1 ? " firma" : " firmas") + ", " + nComp + (nComp === 1 ? " comprobante" : " comprobantes") + ", " + nCliServ + (nCliServ === 1 ? " cliente" : " clientes") + " en el historial.";
+        })
+        .catch(function(e){
+          guardarServidorStatus.textContent = "No se pudo guardar en el servidor" + (e && e.message ? ": " + e.message : "") + ". Tus datos siguen guardados en este teléfono, no se borró nada.";
+        })
+        .then(function(){ btnGuardarServidor.disabled = false; });
+    });
+  }
 
   /* Consulta del cliente: su historial con carnet Y código de aprobación,
      los dos juntos (nunca uno solo) */
@@ -5457,7 +5705,6 @@ body.owner-mode .owner-banner{display:flex !important}
     consultaResultado.hidden = false;
     consultaResultado.scrollIntoView({behavior:"smooth", block:"nearest"});
   });
-})();
 
   /* ===== Capa con servidor (versión con servidor, prestamosbalas.com) =====
      La página sigue guardando todo en este teléfono (localStorage) como
@@ -5491,8 +5738,77 @@ body.owner-mode .owner-banner{display:flex !important}
     pbEnvioTimer = setTimeout(function(){ pbEnvioTimer = null; pbEnviarEstado(); }, 400);
   }
 
+  /* Resguardo: el teléfono nunca pierde sus datos por culpa del
+     servidor. Un estado vacío del servidor (sin códigos, sin
+     clientes, sin config) no se aplica si este teléfono tiene datos:
+     en ese caso se sube lo local. Y solo se aplica un estado del
+     servidor cuando su versión es más nueva que la local, no solo
+     distinta: una versión igual o más vieja no toca nada. */
+  /* Último guardado en el servidor: se guarda la fecha en el teléfono y la
+     línea "Último guardado: ..." se actualiza al guardar a mano y al arrancar
+     (leyendo el servidor). */
+  var ULTIMO_GUARDADO_KEY = "pb_ultimo_guardado_v1";
+
+  function pbFechaHoraBonita(fecha){
+    var d = fecha instanceof Date ? fecha : new Date(fecha);
+    if (isNaN(d.getTime())) return "";
+    function dos(n){ return (n < 10 ? "0" : "") + n; }
+    return dos(d.getDate()) + "/" + dos(d.getMonth() + 1) + "/" + d.getFullYear() + " " + dos(d.getHours()) + ":" + dos(d.getMinutes());
+  }
+
+  function pbActualizarUltimoGuardado(res, fechaISO){
+    var el = null;
+    try { el = document.getElementById("ultimoGuardado"); } catch(e){}
+    if (!el) return;
+    if (fechaISO){
+      try { localStorage.setItem(ULTIMO_GUARDADO_KEY, String(fechaISO)); } catch(e){}
+    }
+    var guardado = fechaISO || "";
+    if (!guardado){
+      try { guardado = localStorage.getItem(ULTIMO_GUARDADO_KEY) || ""; } catch(e){}
+    }
+    if (!res || pbEstadoVacio(res)){
+      el.textContent = "Último guardado: todavía no se guardó en el servidor.";
+      return;
+    }
+    var nCod = (res.codigos && typeof res.codigos === "object") ? Object.keys(res.codigos).length : 0;
+    var nCli = (res.historial && res.historial.clientes) ? Object.keys(res.historial.clientes).length : 0;
+    var nComp = (res.comprobantes && res.comprobantes.items) ? res.comprobantes.items.length : 0;
+    var nFir = (res.firmas && typeof res.firmas === "object") ? Object.keys(res.firmas).length : 0;
+    var detalle = nCod + (nCod === 1 ? " código" : " códigos") + ", " + nCli + (nCli === 1 ? " cliente" : " clientes") + ", " + nComp + (nComp === 1 ? " comprobante" : " comprobantes") + ", " + nFir + (nFir === 1 ? " firma" : " firmas");
+    if (guardado && pbFechaHoraBonita(guardado)){
+      el.textContent = "Último guardado: " + pbFechaHoraBonita(guardado) + " · " + detalle + ".";
+    } else {
+      el.textContent = "Último guardado: el servidor ya tiene tus datos (" + detalle + ").";
+    }
+  }
+
+  function pbEstadoVacio(e){
+    if (!e || typeof e !== "object") return true;
+    var codigos = (e.codigos && typeof e.codigos === "object") ? e.codigos : {};
+    var clientes = (e.historial && e.historial.clientes && typeof e.historial.clientes === "object") ? e.historial.clientes : {};
+    var firmas = (e.firmas && typeof e.firmas === "object") ? e.firmas : {};
+    var eventos = (e.firmasEventos && typeof e.firmasEventos === "object") ? e.firmasEventos : {};
+    var items = (e.comprobantes && Array.isArray(e.comprobantes.items)) ? e.comprobantes.items : [];
+    var cfg = (e.config && typeof e.config === "object") ? e.config : {};
+    var cfgVacio = !cfg.qrVersion && !cfg.qrVence && !(cfg.whatsapp && cfg.whatsapp.length);
+    return Object.keys(codigos).length === 0 && Object.keys(clientes).length === 0 &&
+      Object.keys(firmas).length === 0 && Object.keys(eventos).length === 0 &&
+      items.length === 0 && cfgVacio;
+  }
+  function pbTieneDatosLocales(){
+    if (codigosData && Object.keys(codigosData).length) return true;
+    if (firmasData && Object.keys(firmasData).length) return true;
+    if (firmasEventosData && Object.keys(firmasEventosData).length) return true;
+    if (compData && compData.items && compData.items.length) return true;
+    if (histData && histData.clientes && Object.keys(histData.clientes).length) return true;
+    if (configData && (configData.qrVersion || configData.qrVence || (configData.whatsapp && configData.whatsapp.length))) return true;
+    return false;
+  }
+
   function pbAplicarEstado(res){
     if (!res || typeof res !== "object") return;
+    if (pbEstadoVacio(res) && pbTieneDatosLocales()) return; // un estado vacío del servidor nunca borra lo local
     if (res.codigos && typeof res.codigos === "object") codigosData = res.codigos;
     if (res.firmas && typeof res.firmas === "object") firmasData = res.firmas;
     if (res.firmasEventos && typeof res.firmasEventos === "object") firmasEventosData = res.firmasEventos;
@@ -5514,6 +5830,7 @@ body.owner-mode .owner-banner{display:flex !important}
     try { renderHistorial(); } catch(e){}
     try { renderComprobantes(); } catch(e){}
     try { renderReciboEstado(); } catch(e){}
+    try { pbActualizarUltimoGuardado(res); } catch(e){}
   }
 
   function pbEnviarEstado(){
@@ -5542,7 +5859,8 @@ body.owner-mode .owner-banner{display:flex !important}
     fetch("/api/estado", { cache: "no-store" })
       .then(function(r){ if (!r.ok) throw new Error("http " + r.status); return r.json(); })
       .then(function(res){
-        if (typeof res.version === "number" && res.version !== PB_SERVIDOR.version) pbAplicarEstado(res);
+        if (pbEstadoVacio(res) && pbTieneDatosLocales()) { pbEnviarEstado(); return; }
+        if (typeof res.version === "number" && res.version > PB_SERVIDOR.version) pbAplicarEstado(res);
       })
       .catch(function(){ PB_SERVIDOR.activo = false; });
   }
@@ -5551,6 +5869,7 @@ body.owner-mode .owner-banner{display:flex !important}
      une con lo de los demás aparatos y devuelve el estado completo. */
   pbEnviarEstado();
   setInterval(function(){ if (document.visibilityState === "visible") pbSondear(); }, 30000);
+})(); 
 </script>
 </body>
 </html>
