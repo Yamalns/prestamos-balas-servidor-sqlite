@@ -198,6 +198,14 @@ veía en ningún lado. Ahora la página las sube solas al servidor:
   cargó. La validación de la aprobación (tramo 1 exige garante)
   queda como red de seguridad, sin tocar. Tests:
   `test/solicitud-garante.test.js`.
+- **Menú final al pie (2026-12-08):** el menú de arriba solo se ve al
+  comienzo, así que el pie de página lleva el mismo menú, con los
+  mismos enlaces en el mismo orden (Niveles, Cómo funciona,
+  Calculadora, Solicitud, Aprobación, Firmas, Historial, Planilla y
+  firma, Pago y recibo, Mi historial, Contacto), con el mismo estilo
+  azul marino. Los enlaces del dueño llevan la misma clase
+  `owner-only` que los de arriba: solo se ven en modo dueño, y los
+  clientes no los ven. Tests: `test/menu-final.test.js`.
 - **Tasa por monto (2026-12-08):** la tasa de un préstamo nuevo sale
   del MONTO, no del nivel: hasta Bs 700, 8% mensual; de Bs 701 a
   Bs 2.500, 7%; de Bs 2.501 a Bs 5.000, 5,5%. El nivel
@@ -326,7 +334,7 @@ página los muestra a todos automáticamente:
 ```bash
 cd servidor-sqlite
 npm install
-npm test        # 139 pruebas: fusión, enlace del dominio, API, fotos de la solicitud, reglas de crédito, tramos de tasa, aviso de firma, vista de cliente, tramos en la calculadora y en la aprobación, garante obligatorio en la primera vez, y persistencia SQLite
+npm test        # 145 pruebas: fusión, enlace del dominio, API, fotos de la solicitud, reglas de crédito, tramos de tasa, aviso de firma, vista de cliente, tramos en la calculadora y en la aprobación, garante obligatorio en la primera vez, menú final al pie, y persistencia SQLite
 npm start       # sirve en http://localhost:3000, base en datos/
 ```
 
@@ -544,6 +552,7 @@ negocio ya lo justifique.
 | `test/sqlite.test.js` | Pruebas de persistencia en archivo (cierre/reapertura, WAL) |
 | `test/fotos.test.js` | Pruebas de las fotos de la solicitud (subida, listado, rechazos) |
 | `test/solicitud-garante.test.js` | Pruebas del garante obligatorio en la primera vez (bloqueo sin garante, texto de la solicitud) |
+| `test/menu-final.test.js` | Pruebas del menú final al pie (mismos enlaces que arriba, dueño solo en modo dueño) |
 | `railway.json` | Arranque y chequeo de salud para Railway |
 | `.env.example` | Variables para correr en local (`SQLITE_PATH`, `FOTOS_DIR`) |
 | `package.json` | Dependencias (`express` solo; SQLite viene en Node) y `npm test` / `npm start` |
