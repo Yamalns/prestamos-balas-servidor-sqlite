@@ -4266,6 +4266,7 @@ body.owner-mode .owner-banner{display:flex !important}
       });
     });
     try { cablearVincularFotos(cont, abrirDetallePorId); } catch(e){}
+    try { cablearSubirFotosDueno(cont, abrirDetallePorId); } catch(e){}
     try { cargarAvatares(); } catch(e){}
   }
   completarEventosFirmaDesdeFirmas();
@@ -5341,6 +5342,138 @@ body.owner-mode .owner-banner{display:flex !important}
       });
     });
   }
+  /* Fotos que el dueño sube en el detalle del cliente (solo dueño).
+     Caso Rosa María (PB1-002, 2026-12-08): su solicitud decía en las
+     4 fotos "cargada (UUID.jpeg) — la adjunto en este chat" y no trae
+     código SOL. Eso quiere decir que las 4 subidas al servidor
+     fallaron (sin señal o servidor caído) y las fotos nunca llegaron:
+     solo están como adjuntos en el chat de WhatsApp, con el nombre
+     original del teléfono (un UUID). Un UUID NO es una ruta del
+     servidor y no se puede vincular con el control SOL: el dueño las
+     sube acá desde su teléfono y quedan guardadas en el detalle. Si
+     el préstamo no tiene código SOL, se crea uno y se liga solo. */
+  var CAMPOS_SUBIR_DUENO = [
+    { clave: "ciAnverso", rol: "carnet-frente", etiqueta: "Carnet — frente" },
+    { clave: "ciReverso", rol: "carnet-reverso", etiqueta: "Carnet — atrás" },
+    { clave: "fotoSolicitante", rol: "foto-actual", etiqueta: "Foto actual" },
+    { clave: "depQr", rol: "qr-deposito", etiqueta: "QR de depósito" }
+  ];
+  /* Código SOL del cliente, o uno nuevo si no tenía: queda ligado al
+     código más reciente del cliente y guardado (codigosSave marca el
+     cambio y lo manda al servidor). */
+  function solIdOcrearParaCliente(carnet){
+    var c = codigoDeCliente(carnet);
+    if (!c) return "";
+    if (c.reg.solId) return c.reg.solId;
+    var solId = "";
+    try { if (typeof generarSolicitudId === "function") solId = generarSolicitudId(); } catch(e){}
+    if (!/^SOL-[A-Z0-9]{6}$/.test(solId)){
+      var abc = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+      var s = "";
+      for (var i = 0; i < 6; i++) s += abc[Math.floor(Math.random() * abc.length)];
+      solId = "SOL-" + s;
+    }
+    c.reg.solId = solId;
+    try { codigosSave(); } catch(e){}
+    return solId;
+  }
+  /* Subir una foto de la solicitud desde el teléfono del dueño (la foto
+     ya viene achicada como dataUrl JPEG): se liga al SOL del cliente
+     (o se crea uno nuevo) y se manda a POST /api/foto. Al terminar,
+     vuelve a mostrar las listas con las fotos. Devuelve una promesa
+     con { ok: true, solId, rol } o { ok: false, error }. */
+  function subirFotoDuenoDataUrl(carnet, clave, dataUrl, estadoEl){
+    var campo = null;
+    for (var i = 0; i < CAMPOS_SUBIR_DUENO.length; i++){
+      if (CAMPOS_SUBIR_DUENO[i].clave === clave) campo = CAMPOS_SUBIR_DUENO[i];
+    }
+    if (!campo) return Promise.resolve({ ok: false, error: "Esa foto no es una de las de la solicitud." });
+    if (!dataUrl || String(dataUrl).indexOf("data:image/") !== 0) return Promise.resolve({ ok: false, error: "La foto no es una imagen válida." });
+    var solId = solIdOcrearParaCliente(carnet);
+    if (!solId) return Promise.resolve({ ok: false, error: "Este cliente no tiene código de aprobación: no se pueden subir las fotos." });
+    if (estadoEl) estadoEl.textContent = "Subiendo la foto…";
+    return fetch("/api/foto", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: solId, rol: campo.rol, foto: dataUrl }) })
+      .then(function(r){ if (!r.ok) throw new Error("http " + r.status); return r.json(); })
+      .then(function(res){
+        if (!res || !res.ok) throw new Error("sin ok");
+        try { delete fotosSolCache[solId]; } catch(e){}
+        try { renderHistorial(); } catch(e){}
+        try { renderFirmasEventos(); } catch(e){}
+        return { ok: true, solId: solId, rol: campo.rol };
+      })
+      .catch(function(){
+        if (estadoEl) estadoEl.textContent = "No se pudo subir la foto ahora: revisá la señal e intentá de nuevo.";
+        return { ok: false, error: "No se pudo subir la foto." };
+      });
+  }
+  /* Achicar una foto a JPEG (máx. 1200 px, calidad 0.8) y devolver su
+     dataUrl. Misma achicada que subirFotoSolicitud del formulario. */
+  function achicarFotoDueno(file, cb){
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function(){
+      try {
+        var max = 1200;
+        var es = Math.min(1, max / Math.max(img.width || max, img.height || max));
+        var cv = document.createElement("canvas");
+        cv.width = Math.max(1, Math.round((img.width || max) * es));
+        cv.height = Math.max(1, Math.round((img.height || max) * es));
+        cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+        URL.revokeObjectURL(url);
+        cb(null, cv.toDataURL("image/jpeg", 0.8));
+      } catch(e){ URL.revokeObjectURL(url); cb(e); }
+    };
+    img.onerror = function(){ URL.revokeObjectURL(url); cb(new Error("no es imagen")); };
+    img.src = url;
+  }
+  /* Inputs "Subir las fotos de la solicitud" de un detalle abierto: el
+     dueño elige la foto desde su teléfono, se achica, se sube al
+     servidor ligada al SOL del cliente (o se crea uno) y se vuelve a
+     abrir su detalle con la foto ya puesta. */
+  function cablearSubirFotosDueno(raiz, abrirDetalle){
+    var inputs = null;
+    try { inputs = raiz.querySelectorAll("[data-subir-foto]"); } catch(e){ return; }
+    if (!inputs) return;
+    Array.prototype.forEach.call(inputs, function(input){
+      input.addEventListener("change", function(){
+        var file = input.files && input.files[0];
+        if (!file) return;
+        var carnet = "";
+        var clave = "";
+        try { carnet = input.getAttribute ? (input.getAttribute("data-subir-carnet") || "") : ""; } catch(e){}
+        try { clave = input.getAttribute ? (input.getAttribute("data-subir-foto") || "") : ""; } catch(e){}
+        var det = null;
+        try { det = input.closest ? input.closest(".hi-detalle") : null; } catch(e){}
+        var detId = det && det.id ? det.id : "";
+        var estado = null;
+        try { estado = det ? det.querySelector('[data-subir-estado="' + carnet + "|" + clave + '"]') : null; } catch(e){}
+        if (!/^image\//.test(file.type || "")){
+          if (estado) estado.textContent = "Ese archivo no es una foto. Subí una imagen (JPG o PNG).";
+          return;
+        }
+        if (estado) estado.textContent = "Subiendo la foto…";
+        achicarFotoDueno(file, function(err, dataUrl){
+          if (err || !dataUrl){
+            if (estado) estado.textContent = "No se pudo leer la foto: probá con otra imagen.";
+            return;
+          }
+          subirFotoDuenoDataUrl(carnet, clave, dataUrl, estado).then(function(res){
+            if (!res || !res.ok){
+              if (estado) estado.textContent = (res && res.error) || "No se pudo subir la foto.";
+              return;
+            }
+            if (detId && typeof abrirDetalle === "function") abrirDetalle(detId);
+            var nuevo = null;
+            try {
+              var detNuevo = document.getElementById(detId);
+              nuevo = detNuevo ? detNuevo.querySelector('[data-subir-estado="' + carnet + "|" + clave + '"]') : null;
+            } catch(e){}
+            if (nuevo) nuevo.textContent = "Foto cargada y guardada en su detalle ✓";
+          });
+        });
+      });
+    });
+  }
   /* Cargar las fotos de la solicitud dentro de un detalle abierto (solo
      cuando el dueño abre el nombre del cliente, y una sola vez por
      apertura de la página). */
@@ -5397,9 +5530,16 @@ body.owner-mode .owner-banner{display:flex !important}
     if (solCli){
       html += '<div class="fotos-sol" data-fotos-sol="' + esc(solCli) + '"><p class="hist-empty">Abriendo las fotos…</p></div>';
     } else {
-      html += '<p class="hist-empty">Sin fotos: este préstamo no quedó ligado a una solicitud con fotos.</p>';
+      html += '<p class="hist-empty">Sin fotos: este préstamo no quedó ligado a una solicitud con fotos. Si las fotos están en el chat de WhatsApp, subilas abajo.</p>';
     }
     html += '<div class="f" style="margin-top:10px"><label>Vincular o cambiar el código de fotos (SOL-XXXXXX)</label><div style="display:flex;flex-wrap:wrap;gap:8px"><input type="text" data-vincular-input="' + esc(cli.carnet) + '" value="' + esc(solCli) + '" placeholder="Ej.: SOL-SB7U9F" autocomplete="off" spellcheck="false"><button type="button" class="btn btn-line btn-mini" data-vincular-sol="' + esc(cli.carnet) + '">Vincular fotos</button></div><p class="doc-status" data-vincular-status="' + esc(cli.carnet) + '" aria-live="polite"></p></div>';
+    /* Subir las fotos de la solicitud (dueño): si la solicitud decía
+       "cargada — la adjunto en este chat", esas fotos nunca llegaron
+       al servidor. El dueño las sube acá desde su teléfono y quedan
+       guardadas en el detalle del cliente. */
+    html += '<div class="f" style="margin-top:10px"><label>Subir las fotos de la solicitud</label><p class="hint">Si la solicitud decía "cargada — la adjunto en este chat", esas fotos nunca llegaron al servidor: están en el chat de WhatsApp. Subilas acá y quedan en su detalle.</p>' + CAMPOS_SUBIR_DUENO.map(function(campo){
+      return '<div style="margin-top:8px"><label>' + campo.etiqueta + '</label><input type="file" accept="image/*" data-subir-foto="' + campo.clave + '" data-subir-carnet="' + esc(cli.carnet) + '"><p class="doc-status" data-subir-estado="' + esc(cli.carnet) + '|' + campo.clave + '" aria-live="polite"></p></div>';
+    }).join("") + '</div>';
     html += '<h4>Sus pagos</h4>';
     var pagos = (cli.pagos || []).slice().sort(function(a, b){ return a.cuota - b.cuota; });
     if (!pagos.length){
@@ -5576,6 +5716,7 @@ body.owner-mode .owner-banner{display:flex !important}
       });
     });
     try { cablearVincularFotos(contC, abrirDetallePorId); } catch(e){}
+    try { cablearSubirFotosDueno(contC, abrirDetallePorId); } catch(e){}
     try { cargarAvatares(); } catch(e){}
   }
 
