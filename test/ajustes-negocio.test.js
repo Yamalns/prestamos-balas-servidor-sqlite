@@ -612,9 +612,21 @@ test("agregar un número desde el panel y quitarlo después", async () => {
   assert.deepEqual(whats(ctx), ["17754008337", "59170000000"]);
   assert.equal(elementos.waContactNum.textContent, "+1 775 400 8337");
   assert.deepEqual(numerosDeContacto(elementos), ["https://wa.me/59170000000"]);
+  // Al momento dice que está guardando; cuando queda en el servidor,
+  // ahí mismo se ve "Guardado en el servidor ✓" con fecha y hora.
+  assert.equal(
+    elementos.waAdminStatus.textContent,
+    "Número agregado: guardando en el servidor…"
+  );
+  await esperar();
   assert.equal(
     elementos.waAdminStatus.textContent,
     "Número agregado: ya se ve en la página para todos."
+  );
+  assert.match(
+    elementos.waGuardado.textContent,
+    /Guardado en el servidor ✓ \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}/,
+    "junto al WhatsApp tiene que decir Guardado en el servidor con fecha y hora: " + elementos.waGuardado.textContent
   );
 
   // Agregar el oficial de nuevo: ya está en la lista.
@@ -631,7 +643,17 @@ test("agregar un número desde el panel y quitarlo después", async () => {
   assert.deepEqual(numerosDeContacto(elementos), []);
   assert.equal(
     elementos.waAdminStatus.textContent,
+    "Número quitado: guardando en el servidor…"
+  );
+  await esperar();
+  assert.equal(
+    elementos.waAdminStatus.textContent,
     "Número quitado: ya no se ve en la página."
+  );
+  assert.match(
+    elementos.waGuardado.textContent,
+    /Guardado en el servidor ✓ \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}/,
+    "después de quitar, junto al WhatsApp tiene que decir Guardado en el servidor: " + elementos.waGuardado.textContent
   );
 
   // Quitar el oficial deja la lista vacía y vuelve el oficial por defecto.
@@ -643,6 +665,30 @@ test("agregar un número desde el panel y quitarlo después", async () => {
   elementos.btnWaRestore.dispatch("click");
   assert.deepEqual(whats(ctx), []);
   assert.equal(elementos.waContactNum.textContent, "+1 775 400 8337");
+});
+
+test("al subir el QR, junto al QR se ve Guardado en el servidor con fecha y hora", async () => {
+  const { elementos } = prepararPagina();
+  await esperar();
+  elementos.qrExpiryInput.value = "2027-08-01";
+  elementos.qrFile.files = [{ type: "image/jpeg", name: "qr-nuevo.jpg" }];
+  elementos.qrFile.dispatch("change");
+  await esperar();
+  assert.equal(
+    elementos.qrAdminStatus.textContent,
+    "QR guardado en el servidor: ya se ve para todos."
+  );
+  assert.match(
+    elementos.qrGuardado.textContent,
+    /Guardado en el servidor ✓ \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}/,
+    "junto al QR tiene que decir Guardado en el servidor con fecha y hora: " + elementos.qrGuardado.textContent
+  );
+  // El panel de cambiar el QR no se cierra solo al subir: ahí mismo se
+  // ve el guardado, sin tener que volver a abrirlo.
+  assert.ok(
+    !html.includes('document.getElementById("qrAdmin").open = false;'),
+    "al subir el QR el panel no se tiene que cerrar solo"
+  );
 });
 
 test("subir un QR desde el panel: queda guardado y se ve en la vista", async () => {
