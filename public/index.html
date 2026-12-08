@@ -102,7 +102,7 @@ section{padding:52px 0}
 .calc h3{color:#fff;font-size:1.5rem}
 .calc-grid{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:20px}
 .field label{display:block;font-weight:700;font-size:.92rem;margin-bottom:8px;color:#dbe2f0}
-.field input[type="number"],.field select{width:100%;background:#fff;color:#16233d;border:2px solid transparent;border-radius:10px;padding:10px 12px}
+.field input[type="number"],.field input[type="text"],.field select{width:100%;background:#fff;color:#16233d;border:2px solid transparent;border-radius:10px;padding:10px 12px}
 .field input[type="range"]{width:100%;accent-color:var(--gold);min-height:36px}
 .range-val{font-weight:800;color:var(--gold2);font-size:1.15rem}
 .profile-picker{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
@@ -120,6 +120,7 @@ section{padding:52px 0}
 .calc-results dt{color:#c6cee0}.calc-results dd{margin:0;font-weight:700;text-align:right}
 .calc-warn{display:none;margin-top:14px;background:#3d1a16;border:1px solid #b42318;color:#ffd9d4;border-radius:10px;padding:12px 14px;font-size:.92rem}
 .calc-warn.show{display:block}
+.calc-etapa{color:#aebbd6;font-size:.88rem;margin:6px 0 0}
 .breakdown{margin-top:16px;font-size:.92rem;color:#c6cee0}
 .breakdown table{width:100%;border-collapse:collapse;margin-top:8px}
 .breakdown td,.breakdown th{padding:6px 4px;border-bottom:1px solid rgba(255,255,255,.12);text-align:left}
@@ -316,6 +317,8 @@ footer .fine{color:#8fa3c8;font-size:.82rem;margin-top:14px}
 .aprob-paste .paste-status:empty{display:none}
 .aprob-parcial-aviso{margin:16px 0 0;background:#fdf3cd;border:1px solid var(--gold);border-radius:10px;padding:12px 14px;color:#5c4a00;font-size:.93rem;line-height:1.5}
 .aprob-parcial-aviso strong{color:#3d3200}
+.aprob-vigente-aviso{margin:16px 0 0;background:#3d1a16;border:1px solid #b42318;border-radius:10px;padding:12px 14px;color:#ffd9d4;font-size:.93rem;line-height:1.5}
+.aprob-vigente-aviso strong{color:#fff}
 .aprob-parcial-nota{margin:0 0 14px;background:#fdf3cd;border:1px solid var(--gold);border-radius:10px;padding:14px 16px;color:#5c4a00;font-size:.95rem;line-height:1.55}
 .aprob-parcial-nota strong{color:#3d3200;display:block;margin-bottom:4px}
 .aprob-result{display:none;margin-top:22px;background:rgba(255,255,255,.06);border:1px solid rgba(201,162,39,.45);border-radius:14px;padding:20px}
@@ -517,7 +520,7 @@ body.owner-mode .owner-banner{display:flex !important}
       </article>
     </div>
     <div class="note">
-      <strong>¿Y si el puntaje es muy bajo?</strong> Por ahora no se presta, pero no es un no para siempre: con un garante que responda y un monto chico podés empezar a construir tu historial. Cada cuota pagada a tiempo suma puntos para tu próximo préstamo.
+      <strong>¿Y si el puntaje es muy bajo?</strong> Por ahora no se presta, pero no es un no para siempre: con un garante que responda y un monto chico podés empezar a construir tu historial. Cada cuota pagada a tiempo suma puntos para tu próximo préstamo. La primera vez, el préstamo es de hasta Bs 500: recién estás construyendo tu crédito con nosotros. Pagando a tiempo, a los 6 meses tu tope sube a Bs 2.500 y a los 8 meses pasás a Bueno.
     </div>
   </div>
 </section>
@@ -576,6 +579,11 @@ body.owner-mode .owner-banner{display:flex !important}
               </div>
             </div>
           </div>
+          <div class="field" style="margin-top:18px">
+            <label for="calcCarnet">¿Ya tenés un préstamo con nosotros? Escribí tu carnet para ver tu tope actual</label>
+            <input type="text" id="calcCarnet" inputmode="numeric" placeholder="Tu número de carnet" autocomplete="off">
+            <p class="calc-etapa" id="calcEtapaInfo">¿Es tu primera vez? El primer préstamo es de hasta Bs 500, porque recién estás construyendo tu crédito con nosotros.</p>
+          </div>
           <div class="calc-warn" id="calcWarn" role="alert"></div>
         </div>
         <div class="calc-results" aria-live="polite">
@@ -633,7 +641,7 @@ body.owner-mode .owner-banner{display:flex !important}
     <form class="form-card" id="solForm" novalidate>
       <div class="form-grid">
         <div class="f"><label for="f-nombre">Nombre completo *</label><input id="f-nombre" name="nombre" type="text" autocomplete="name" required></div>
-        <div class="f"><label for="f-carnet">Carnet de identidad *</label><input id="f-carnet" name="carnet" type="text" inputmode="numeric" required></div>
+        <div class="f"><label for="f-carnet">Carnet de identidad *</label><input id="f-carnet" name="carnet" type="text" inputmode="numeric" required><p class="hint" id="f-carnet-estado" aria-live="polite"></p></div>
         <div class="f"><label for="f-celular">Celular (WhatsApp) *</label><input id="f-celular" name="celular" type="tel" autocomplete="tel" required></div>
         <div class="f"><label for="f-correo">Correo electrónico</label><input id="f-correo" name="correo" type="email" autocomplete="email"><p class="hint">Si tenés correo, dejalo: ahí también te puede llegar tu recibo.</p></div>
         <div class="f"><label for="f-trabajo">Trabajo u ocupación *</label><input id="f-trabajo" name="trabajo" type="text" required></div>
@@ -823,6 +831,8 @@ body.owner-mode .owner-banner{display:flex !important}
         <div class="f"><label>Fotos de la solicitud</label><p class="hint" id="apSolFotosInfo" style="margin:0">Pegá la solicitud para ver acá sus fotos: el carnet, la foto actual y el QR de depósito. Tocá una foto para verla grande. Si el cliente no subió fotos, van como adjuntos en el chat de WhatsApp.</p><div class="fotos-sol" id="apSolFotos"></div></div>
       </div>
       <p class="aprob-parcial-aviso" id="apParcialAviso" hidden></p>
+      <p class="aprob-parcial-aviso" id="apEtapaAviso" hidden></p>
+      <p class="aprob-vigente-aviso" id="apVigenteAviso" hidden></p>
       <div class="form-actions">
         <button type="submit" class="btn btn-gold">Generar código de aprobación</button>
       </div>
@@ -1254,6 +1264,7 @@ body.owner-mode .owner-banner{display:flex !important}
             <span id="cResBadge"></span>
           </div>
           <p class="hi-meta" id="cResMeta" style="margin-bottom:0">—</p>
+          <p class="hi-meta" id="cResEtapa" style="margin-bottom:0">—</p>
         </div>
         <div class="hist-stats" id="cResStats"></div>
         <h3 style="font-size:1.2rem;margin:24px 0 4px">Tus cuotas</h3>
@@ -1382,6 +1393,181 @@ body.owner-mode .owner-banner{display:flex !important}
     regular: { nombre:"Regular / Nuevo", total:0.07,  interes:0.0298, cargos:0.0402, max:2500, maxPlazo:12 },
     malo:    { nombre:"Malo",            total:0.08,  interes:0.034,  cargos:0.046,  max:1000, maxPlazo:3 }
   };
+  /* ---------- Reglas de crédito nuevas (decisión de Yamal, 2026-12-07) ----------
+     1) Primera vez: un cliente sin ningún préstamo previo (ni código ni
+        historial con su carnet) solo puede pedir hasta Bs 500, y la página
+        le dice que es porque recién está construyendo su crédito.
+     2) Un solo préstamo vigente por persona: con un préstamo activo
+        (saldo restante mayor a cero, no anulado ni cancelado) no se puede
+        abrir otro, ni con el mismo carnet ni con la misma cuenta de
+        depósito (mismo número y mismo titular). El cliente se bloquea en
+        el formulario; al dueño se le avisa en Aprobación, sin bloquearlo.
+     3) Progresión, solo si paga a tiempo (>= 85% de cuotas a tiempo, el
+        umbral de Bueno del historial): a los 6 meses desde su primer
+        préstamo el tope sube a Bs 2.500; a los 8 meses el nivel pasa a
+        Bueno (5,5%, tope Bs 5.000). El monto final siempre depende de la
+        aprobación de Yamal. Los clientes actuales no se tocan: sus
+        préstamos y condiciones quedan como están, y la progresión se
+        calcula desde su historial ya registrado.
+     Este bloque es autocontenido (no usa document ni localStorage) para
+     poder probarlo en Node: las funciones puras pbTopePara,
+     pbPrestamoVigente y pbEvaluarSolicitud reciben los datos como
+     parámetros. */
+  var TOPE_PRIMERA_VEZ = 500;
+  var TOPE_PROGRESO_6M = 2500;
+  var MESES_PROGRESO_6 = 6;
+  var MESES_PROGRESO_8 = 8;
+  var PAGO_A_TIEMPO_MIN = 85; // % de cuotas a tiempo para progresar (umbral de Bueno)
+  function pbDigitos(s){ return String(s || "").replace(/\D/g, ""); }
+  function pbNormalizarNombre(s){ return String(s || "").toLowerCase().replace(/\s+/g, " ").trim(); }
+  function pbMesesEntre(desdeISO, hastaISO){
+    var a = String(desdeISO || "").split("-"), b = String(hastaISO || "").split("-");
+    if (a.length < 3 || b.length < 3) return 0;
+    var m = (parseInt(b[0], 10) - parseInt(a[0], 10)) * 12 + (parseInt(b[1], 10) - parseInt(a[1], 10));
+    if (parseInt(b[2], 10) < parseInt(a[2], 10)) m--;
+    return m < 0 ? 0 : m;
+  }
+  function pbPctATiempo(pagos){
+    var total = (pagos || []).length, aTiempo = 0;
+    (pagos || []).forEach(function(pg){ if (pg.pago <= pg.venc) aTiempo++; });
+    return total ? Math.round(aTiempo / total * 100) : null;
+  }
+  /* Total a pagar de un plan (monto, plazo, nivel), con el mismo redondeo
+     de pbFilasPlanilla: la cuota de cada mes se redondea a centavos y se
+     suma. */
+  function pbTotalPlan(m, p, nv){
+    var pf = PERFILES[nv];
+    if (!pf || !(m > 0) || !(p >= 1)) return 0;
+    var capBase = Math.round((m / p) * 100) / 100;
+    var saldo = m, total = 0;
+    for (var i = 1; i <= p; i++){
+      var cap = i < p ? capBase : Math.round((m - capBase * (p - 1)) * 100) / 100;
+      var cuota = Math.round((cap + saldo * pf.interes + saldo * pf.cargos) * 100) / 100;
+      total = Math.round((total + cuota) * 100) / 100;
+      saldo = Math.round((saldo - cap) * 100) / 100;
+    }
+    return total;
+  }
+  /* Saldo restante de un préstamo aprobado (registro de codigosData):
+     el total del plan menos lo ya pagado, cuando el plan del historial
+     es el mismo préstamo. Si el plan del historial es de otro préstamo
+     anterior, no se descuenta nada de este. */
+  function pbSaldoRestante(reg, historial){
+    if (!reg) return 0;
+    var total = pbTotalPlan(reg.m, reg.p, reg.nv);
+    var cli = (historial && historial.clientes) ? historial.clientes[pbDigitos(reg.ci)] : null;
+    var pagado = 0;
+    if (cli && cli.plan && Number(cli.plan.m) === Number(reg.m) && Number(cli.plan.p) === Number(reg.p) && cli.plan.nv === reg.nv){
+      (cli.pagos || []).forEach(function(pg){ pagado += pg.monto || 0; });
+    }
+    return Math.max(0, Math.round((total - pagado) * 100) / 100);
+  }
+  /* ¿Tiene un préstamo vigente? Busca el préstamo activo más reciente:
+     por carnet, o por cuenta de depósito (mismo número de cuenta y mismo
+     titular; si el titular viene vacío en algún lado, alcanza el número).
+     Vigente = no anulado y con saldo restante mayor a cero. También vale
+     un plan cargado a mano en el historial, sin código. Devuelve el
+     préstamo (código, nombre, carnet, saldo, cómo se detectó) o null. */
+  function pbPrestamoVigente(carnet, depCuenta, depTitular, codigos, historial){
+    var dig = pbDigitos(carnet);
+    var depDig = pbDigitos(depCuenta);
+    var depNom = pbNormalizarNombre(depTitular);
+    var mejor = null;
+    Object.keys(codigos || {}).forEach(function(k){
+      var r = codigos[k];
+      if (!r || r.estado === "anulado") return;
+      var porCarnet = !!(dig && pbDigitos(r.ci) === dig);
+      var porDeposito = !!(depDig && pbDigitos(r.dc) === depDig && (!depNom || !pbNormalizarNombre(r.dt) || pbNormalizarNombre(r.dt) === depNom));
+      if (!porCarnet && !porDeposito) return;
+      var saldo = pbSaldoRestante(r, historial);
+      if (saldo > 0 && (!mejor || String(r.emitido || "") >= String(mejor.emitido || ""))){
+        mejor = { codigo: k, nombre: r.n || "", carnet: r.ci || "", saldo: saldo, porDeposito: !porCarnet && porDeposito, emitido: r.emitido || "" };
+      }
+    });
+    if (!mejor && dig && historial && historial.clientes){
+      var cli = historial.clientes[dig];
+      if (cli && cli.plan){
+        var totalH = pbTotalPlan(cli.plan.m, cli.plan.p, cli.plan.nv);
+        var pagadoH = 0;
+        (cli.pagos || []).forEach(function(pg){ pagadoH += pg.monto || 0; });
+        var saldoH = Math.max(0, Math.round((totalH - pagadoH) * 100) / 100);
+        if (saldoH > 0) mejor = { codigo: "", nombre: cli.nombre || "", carnet: cli.carnet || "", saldo: saldoH, porDeposito: false, emitido: cli.plan.f || "" };
+      }
+    }
+    return mejor;
+  }
+  /* Fecha del primer préstamo de un cliente: la aprobación más vieja
+     (emitido) de su carnet, o la fecha del plan / del primer vencimiento
+     registrado en su historial. Sin nada previo, null (primera vez). */
+  function pbPrimerPrestamo(carnet, codigos, historial){
+    var dig = pbDigitos(carnet);
+    var fechas = [];
+    Object.keys(codigos || {}).forEach(function(k){
+      var r = codigos[k];
+      if (r && r.estado !== "anulado" && pbDigitos(r.ci) === dig && r.emitido) fechas.push(String(r.emitido).slice(0, 10));
+    });
+    var cli = (dig && historial && historial.clientes) ? historial.clientes[dig] : null;
+    if (cli){
+      if (cli.plan && cli.plan.f) fechas.push(String(cli.plan.f).slice(0, 10));
+      (cli.pagos || []).forEach(function(pg){ if (pg.venc) fechas.push(String(pg.venc).slice(0, 10)); });
+    }
+    if (!fechas.length) return null;
+    fechas.sort();
+    return fechas[0];
+  }
+  /* Etapa de crédito de un cliente: primera vez, construyendo, progreso
+     o bueno. Devuelve la etapa, el tope, el nivel que le corresponde,
+     los meses desde su primer préstamo y su % a tiempo. */
+  function pbTopePara(carnet, codigos, historial, hoy){
+    var dig = pbDigitos(carnet);
+    var base = { etapa: "primera", tope: TOPE_PRIMERA_VEZ, nivel: "regular", meses: 0, pct: null, primeraVez: true, primerPrestamo: null };
+    if (!dig) return base;
+    var primero = pbPrimerPrestamo(dig, codigos, historial);
+    if (!primero) return base;
+    var cli = (historial && historial.clientes) ? historial.clientes[dig] : null;
+    var pct = cli ? pbPctATiempo(cli.pagos) : null;
+    var meses = pbMesesEntre(primero, hoy);
+    var aTiempo = pct !== null && pct >= PAGO_A_TIEMPO_MIN;
+    var comun = { meses: meses, pct: pct, primeraVez: false, primerPrestamo: primero };
+    if (aTiempo && meses >= MESES_PROGRESO_8) return Object.assign({ etapa: "bueno", tope: PERFILES.bueno.max, nivel: "bueno" }, comun);
+    if (aTiempo && meses >= MESES_PROGRESO_6) return Object.assign({ etapa: "progreso", tope: TOPE_PROGRESO_6M, nivel: "regular" }, comun);
+    return Object.assign({ etapa: "construyendo", tope: TOPE_PRIMERA_VEZ, nivel: "regular" }, comun);
+  }
+  /* Decisión completa para una solicitud: ¿se puede armar? Primero el
+     préstamo vigente, después el tope de su etapa. */
+  function pbEvaluarSolicitud(monto, carnet, depCuenta, depTitular, codigos, historial, hoy){
+    var vig = pbPrestamoVigente(carnet, depCuenta, depTitular, codigos, historial);
+    if (vig) return { permitido: false, motivo: "vigente", vigente: vig, etapa: null };
+    var etapa = pbTopePara(carnet, codigos, historial, hoy);
+    if (!(monto > 0)) return { permitido: false, motivo: "monto", vigente: null, etapa: etapa };
+    if (monto > etapa.tope) return { permitido: false, motivo: "tope", vigente: null, etapa: etapa };
+    return { permitido: true, motivo: "", vigente: null, etapa: etapa };
+  }
+  /* Atajos para la página: leen los datos guardados en este teléfono.
+     (Se usan con typeof porque calcular() corre una vez al cargar la
+     página, antes de que codigosData e histData existan.) */
+  function datosCredito(){
+    var cod = (typeof codigosData !== "undefined" && codigosData) ? codigosData : {};
+    var his = (typeof histData !== "undefined" && histData) ? histData : { clientes: {} };
+    var hoy = (typeof hoyISO === "function") ? hoyISO() : "";
+    return { codigos: cod, historial: his, hoy: hoy };
+  }
+  function etapaCreditoDe(carnet){
+    var d = datosCredito();
+    return pbTopePara(carnet, d.codigos, d.historial, d.hoy);
+  }
+  function prestamoVigenteDe(carnet, depCuenta, depTitular){
+    var d = datosCredito();
+    return pbPrestamoVigente(carnet, depCuenta, depTitular, d.codigos, d.historial);
+  }
+  function textoEtapa(etapa){
+    if (!etapa) return "";
+    if (etapa.etapa === "primera") return "Te ofrecemos hasta Bs 500 porque recién estás construyendo tu crédito con Préstamos Balas.";
+    if (etapa.etapa === "construyendo") return "Construyendo crédito: tu tope actual es de Bs 500." + (etapa.meses > 0 ? " Llevás " + etapa.meses + (etapa.meses === 1 ? " mes" : " meses") + " con nosotros." : "") + " Pagando a tiempo, a los 6 meses tu tope sube a Bs 2.500.";
+    if (etapa.etapa === "progreso") return "Tope actual: Bs 2.500. El monto final depende de la aprobación de Préstamos Balas. Si seguís pagando a tiempo, a los 8 meses pasás a Bueno.";
+    return "Bueno: tu tope actual es de Bs 5.000 (5,5% mensual).";
+  }
+  /* == fin reglas de crédito == */
   // Desglose de cargos: proporciones del nivel Malo (1,5 / 1,5 / 0,8 / 0,8 = 4,6%)
   var DESGLOSE = [ ["Uso de la página",1.5], ["Seguimiento y recordatorios",1.5], ["Recibo",0.8], ["Gastos administrativos",0.8] ];
 
@@ -1399,15 +1585,36 @@ body.owner-mode .owner-banner{display:flex !important}
 
   function calcular(){
     var p = perfil();
+    // Tope por etapa de crédito: si el cliente escribió su carnet, su
+    // tope personal (primera vez Bs 500, progreso Bs 2.500, Bueno
+    // Bs 5.000) limita además del tope del nivel elegido.
+    var calcCarnetEl = document.getElementById("calcCarnet");
+    var etapaCalc = null, topeEtapa = 0;
+    if (calcCarnetEl && soloDigitos(calcCarnetEl.value).length >= 6){
+      etapaCalc = etapaCreditoDe(calcCarnetEl.value);
+      topeEtapa = etapaCalc.tope;
+    }
+    var topeEfectivo = topeEtapa ? Math.min(p.max, topeEtapa) : p.max;
     // Límites duros por nivel: el control se ajusta al máximo permitido
-    montoR.max = p.max;
+    montoR.max = topeEfectivo;
     plazoR.max = p.maxPlazo;
     var monto = parseFloat(montoN.value) || 0;
     var plazo = parseInt(plazoR.value,10) || 1;
     var msgs = [];
-    if (monto > p.max){
-      msgs.push("Con el nivel " + p.nombre + " el máximo es " + fmt(p.max) + ": el monto se ajustó a ese tope. Para más, necesitarías un mejor puntaje.");
-      monto = p.max; montoN.value = p.max; montoR.value = p.max;
+    if (monto > topeEfectivo){
+      if (topeEtapa && topeEtapa < p.max){
+        msgs.push(etapaCalc.primeraVez
+          ? "Te ofrecemos hasta Bs 500 porque recién estás construyendo tu crédito con Préstamos Balas. El monto se ajustó a ese tope."
+          : "Tu tope actual es de " + fmt(topeEtapa) + ": el monto se ajustó a ese tope. El monto final depende de la aprobación de Préstamos Balas.");
+      } else {
+        msgs.push("Con el nivel " + p.nombre + " el máximo es " + fmt(p.max) + ": el monto se ajustó a ese tope. Para más, necesitarías un mejor puntaje.");
+      }
+      monto = topeEfectivo; montoN.value = topeEfectivo; montoR.value = topeEfectivo;
+    }
+    var etapaInfoEl = document.getElementById("calcEtapaInfo");
+    if (etapaInfoEl){
+      etapaInfoEl.textContent = etapaCalc ? textoEtapa(etapaCalc)
+        : "¿Es tu primera vez? El primer préstamo es de hasta Bs 500, porque recién estás construyendo tu crédito con nosotros.";
     }
     if (plazo > p.maxPlazo){
       msgs.push("Con el nivel " + p.nombre + " el plazo máximo es de " + p.maxPlazo + " meses: el plazo se ajustó a ese tope.");
@@ -1460,6 +1667,8 @@ body.owner-mode .owner-banner{display:flex !important}
   });
   plazoR.addEventListener("input", calcular);
   document.querySelectorAll('input[name="perfil"]').forEach(function(r){ r.addEventListener("change", calcular); });
+  var calcCarnetInput = document.getElementById("calcCarnet");
+  if (calcCarnetInput) calcCarnetInput.addEventListener("input", calcular);
   calcular();
 
   /* ---------- WhatsApp del negocio ---------- */
@@ -1604,6 +1813,35 @@ body.owner-mode .owner-banner{display:flex !important}
     if (bloqueGarante) bloqueGarante.hidden = !tieneGarante();
   });
 
+  /* Etapa de crédito y préstamo vigente del cliente que está llenando
+     la solicitud: se muestra en vivo debajo del carnet, para que sepa
+     su tope antes de armarla. */
+  function actualizarEstadoSolicitud(){
+    var estadoEl = document.getElementById("f-carnet-estado");
+    if (!estadoEl) return;
+    var ci = val("f-carnet");
+    if (soloDigitos(ci).length < 6){
+      estadoEl.textContent = "";
+      estadoEl.style.color = "";
+      estadoEl.style.fontWeight = "";
+      return;
+    }
+    var vig = prestamoVigenteDe(ci, val("f-dep-cuenta"), val("f-dep-titular"));
+    if (vig){
+      estadoEl.textContent = "Ya tenés un préstamo vigente con Préstamos Balas. Terminá de pagarlo y después podés pedir otro." + (vig.codigo ? " (" + vig.codigo + ", saldo restante " + fmt(vig.saldo) + ")." : "");
+      estadoEl.style.color = "#b42318";
+      estadoEl.style.fontWeight = "700";
+      return;
+    }
+    estadoEl.textContent = textoEtapa(etapaCreditoDe(ci));
+    estadoEl.style.color = "";
+    estadoEl.style.fontWeight = "";
+  }
+  ["f-carnet","f-dep-cuenta","f-dep-titular"].forEach(function(id){
+    var el = document.getElementById(id);
+    if (el) el.addEventListener("input", actualizarEstadoSolicitud);
+  });
+
   form.addEventListener("submit", function(ev){
     ev.preventDefault();
     var req = ["f-nombre","f-carnet","f-celular","f-trabajo","f-ingresos","f-monto","f-plazo"];
@@ -1637,6 +1875,31 @@ body.owner-mode .owner-banner{display:flex !important}
         var depBloque = document.getElementById("depositoBloque");
         if (depBloque) depBloque.scrollIntoView({behavior:"smooth", block:"center"});
       }
+      return;
+    }
+    /* Reglas de crédito: un solo préstamo vigente por persona y el tope
+       de su etapa (primera vez Bs 500). Si no se cumplen, la solicitud
+       no se arma y se le dice por qué. */
+    var dSol = datosCredito();
+    var evalSol = pbEvaluarSolicitud(parseFloat(val("f-monto")) || 0, val("f-carnet"), depCuenta, val("f-dep-titular"), dSol.codigos, dSol.historial, dSol.hoy);
+    if (!evalSol.permitido){
+      summary.classList.remove("show");
+      var estadoSol = document.getElementById("f-carnet-estado");
+      if (estadoSol){
+        if (evalSol.motivo === "vigente"){
+          estadoSol.textContent = "Ya tenés un préstamo vigente con Préstamos Balas. Terminá de pagarlo y después podés pedir otro." + (evalSol.vigente.codigo ? " (" + evalSol.vigente.codigo + ", saldo restante " + fmt(evalSol.vigente.saldo) + ")." : "");
+        } else if (evalSol.motivo === "tope" && evalSol.etapa){
+          estadoSol.textContent = (evalSol.etapa.primeraVez || evalSol.etapa.etapa === "construyendo")
+            ? "Te ofrecemos hasta Bs 500 porque recién estás construyendo tu crédito con Préstamos Balas. Bajá el monto a Bs 500 o menos para armar tu solicitud."
+            : "Tu tope actual es de " + fmt(evalSol.etapa.tope) + ". Bajá el monto a ese tope o menos para armar tu solicitud. El monto final depende de la aprobación de Préstamos Balas.";
+        } else {
+          estadoSol.textContent = "Revisá el monto de tu solicitud.";
+        }
+        estadoSol.style.color = "#b42318";
+        estadoSol.style.fontWeight = "700";
+      }
+      var focoSol = document.getElementById(evalSol.motivo === "tope" ? "f-monto" : "f-carnet");
+      if (focoSol) focoSol.scrollIntoView({behavior:"smooth", block:"center"});
       return;
     }
     var lines = [
@@ -2989,6 +3252,7 @@ body.owner-mode .owner-banner{display:flex !important}
     }
     estado.textContent = "Listo: se llenaron " + llenos + (llenos === 1 ? " dato" : " datos") + " de la solicitud de " + (nombre || "este cliente") + ". Revisá el monto y el plazo, elegí el nivel y generá el código.";
     actualizarAvisoParcial();
+    actualizarAvisoAprobacion();
     var montoEl = document.getElementById("ap-monto");
     if (montoEl) montoEl.focus();
   });
@@ -3010,6 +3274,48 @@ body.owner-mode .owner-banner{display:flex !important}
   ["ap-solicitado","ap-monto"].forEach(function(id){
     var el = document.getElementById(id);
     if (el) el.addEventListener("input", actualizarAvisoParcial);
+  });
+  /* Etapa de crédito y préstamo vigente del cliente que se está
+     aprobando: se muestra para que Yamal decida con toda la info.
+     El aviso de préstamo vigente NO bloquea: Yamal aprueba a mano y
+     puede seguir igual si es un caso especial. */
+  function actualizarAvisoAprobacion(){
+    var avisoEtapa = document.getElementById("apEtapaAviso");
+    var avisoVig = document.getElementById("apVigenteAviso");
+    if (!avisoEtapa || !avisoVig) return;
+    var ci = val("ap-carnet");
+    var depC = val("ap-dep-cuenta");
+    var depT = val("ap-dep-titular");
+    if (!soloDigitos(ci) && !soloDigitos(depC)){
+      avisoEtapa.hidden = true; avisoEtapa.innerHTML = "";
+      avisoVig.hidden = true; avisoVig.innerHTML = "";
+      return;
+    }
+    var vig = prestamoVigenteDe(ci, depC, depT);
+    if (vig){
+      avisoVig.innerHTML = "<strong>⚠️ Préstamo vigente:</strong> este cliente ya tiene un préstamo activo" + (vig.codigo ? " (" + esc(vig.codigo) + ")" : "") + ", con saldo restante de <strong>" + fmt(vig.saldo) + "</strong>" + (vig.porDeposito ? " — lo detectamos por su cuenta de depósito" : "") + ". No puede pedir otro hasta terminar de pagarlo. Podés seguir igual si es un caso especial, pero la regla es una sola persona, un solo préstamo vigente.";
+      avisoVig.hidden = false;
+    } else {
+      avisoVig.hidden = true; avisoVig.innerHTML = "";
+    }
+    if (soloDigitos(ci)){
+      var et = etapaCreditoDe(ci);
+      var txt = "";
+      if (et.etapa === "primera") txt = "<strong>Primera vez:</strong> tope Bs 500 — te ofrecemos hasta Bs 500 porque recién está construyendo su crédito con Préstamos Balas.";
+      else if (et.etapa === "construyendo") txt = "<strong>Construyendo crédito:</strong> tope actual Bs 500 (" + et.meses + (et.meses === 1 ? " mes" : " meses") + " desde su primer préstamo" + (et.pct !== null ? ", " + et.pct + "% a tiempo" : "") + ").";
+      else if (et.etapa === "progreso") txt = "<strong>Tope actual: Bs 2.500</strong> (más de 6 meses y pagando a tiempo). El monto final depende de tu aprobación.";
+      else txt = "<strong>Bueno:</strong> tope Bs 5.000, 5,5% mensual (más de 8 meses y pagando a tiempo).";
+      var montoAp = parseFloat(val("ap-monto")) || 0;
+      if (montoAp > et.tope) txt += " <strong>Ojo:</strong> el monto cargado (" + fmt(montoAp) + ") pasa su tope de " + fmt(et.tope) + ".";
+      avisoEtapa.innerHTML = txt;
+      avisoEtapa.hidden = false;
+    } else {
+      avisoEtapa.hidden = true; avisoEtapa.innerHTML = "";
+    }
+  }
+  ["ap-carnet","ap-dep-cuenta","ap-dep-titular","ap-monto"].forEach(function(id){
+    var el = document.getElementById(id);
+    if (el) el.addEventListener("input", actualizarAvisoAprobacion);
   });
   aprobForm.addEventListener("submit", function(ev){
     ev.preventDefault();
@@ -4117,6 +4423,8 @@ body.owner-mode .owner-banner{display:flex !important}
     var html = '<div class="hi-detalle" id="det-' + esc(cli.carnet) + '" hidden>';
     html += '<h4>Su crédito</h4>';
     html += '<p class="hi-meta">Nivel: <strong>' + (st.nivel ? NIVEL_CORTO[st.nivel] : "—") + '</strong> · Puntaje: <strong>' + (st.puntaje === null ? "—" : st.puntaje + " de 24") + '</strong> · ' + st.pct + '% a tiempo (' + st.aTiempo + ' de ' + st.total + ' pagos) · Total pagado: <strong>' + fmt(st.suma) + '</strong></p>';
+    var etapaCli = etapaCreditoDe(cli.carnet);
+    html += '<p class="hi-meta">Etapa de crédito: <strong>' + (etapaCli.etapa === "primera" ? "Primera vez" : etapaCli.etapa === "construyendo" ? "Construyendo crédito" : etapaCli.etapa === "progreso" ? "Progreso" : "Bueno") + '</strong> · Tope actual: <strong>' + fmt(etapaCli.tope) + '</strong>' + (etapaCli.primerPrestamo ? ' · Primer préstamo: ' + fechaBonita(etapaCli.primerPrestamo) : '') + (etapaCli.pct !== null ? ' · ' + etapaCli.pct + '% a tiempo' : '') + '</p>';
     if (plan){
       var restantes = plan.filas.filter(function(f){ return !pagadas[f.n]; });
       var saldo = 0;
@@ -4397,6 +4705,14 @@ body.owner-mode .owner-banner{display:flex !important}
     document.getElementById("cResMeta").textContent = st.total
       ? "Pagos registrados: " + st.total + " · " + st.pct + "% a tiempo · Puntaje " + st.puntaje + " de 24" + (st.nivel ? " · Nivel " + PERFILES[st.nivel].nombre : "")
       : "Todavía no hay pagos registrados en este teléfono para este préstamo.";
+    var etapaC = etapaCreditoDe(carnetKey);
+    document.getElementById("cResEtapa").textContent = etapaC.etapa === "primera"
+      ? "Tu tope actual es de Bs 500: es tu primer préstamo con nosotros, estás construyendo tu crédito."
+      : etapaC.etapa === "construyendo"
+      ? "Tu tope actual es de Bs 500. Pagando a tiempo, a los 6 meses sube a Bs 2.500."
+      : etapaC.etapa === "progreso"
+      ? "Tu tope actual es de Bs 2.500. El monto final depende de la aprobación de Préstamos Balas."
+      : "Nivel Bueno: tu tope actual es de Bs 5.000 (5,5% mensual).";
 
     var hoy = hoyISO();
     var statsHtml = "";
