@@ -3252,6 +3252,10 @@ body.owner-mode .owner-banner{display:flex !important}
       [{ t: "Cargos administrativos y de servicio: ", b: 1 }, { t: fmtPct(p.cargos) + " mensual (detalle en el cuadro de Detalle de cargos administrativos y de servicio)" }],
       [{ t: "Código de firma: ", b: 1 }, { t: codigo }]
     ];
+    /* Fecha de comienzo de pago (pedido de Yamal 2026-12-28): la
+       planilla no mostraba cuándo vence cada cuota. datos.f ya trae
+       la primera cuota; pbFilasPlanilla calcula cada vencimiento. */
+    if (plan.filas[0] && plan.filas[0].venc) entradas.splice(4, 0, [{ t: "Primera cuota: ", b: 1 }, { t: plan.filas[0].venc }, { t: " | Última cuota: ", b: 1 }, { t: plan.filas[plan.filas.length - 1].venc }]);
     if (datos.g) entradas.push([{ t: "Garante: ", b: 1 }, { t: datos.g }]);
     var depPdfTxt = [datos.db, datos.dc ? "cuenta " + datos.dc : "", datos.dt ? "titular " + datos.dt : "", datos.dq ? "QR cargado en la solicitud" : ""].filter(Boolean).join(" · ");
     if (depPdfTxt) entradas.push([{ t: "Depósito a: ", b: 1 }, { t: depPdfTxt }]);
@@ -3298,13 +3302,14 @@ body.owner-mode .owner-banner{display:flex !important}
     doc.line(M, doc.getY(), M + CW, 1.2, PB_GOLD);
     doc.addY(5);
     var cols = [
-      { lines: ["N."], w: 24, a: "c" },
-      { lines: ["Saldo", "inicial"], w: 80, a: "r" },
-      { lines: ["Capital"], w: 74, a: "r" },
-      { lines: ["Interés", fmtPct(p.interes)], w: 66, a: "r" },
-      { lines: ["Cargos adm.", "y de servicio", fmtPct(p.cargos)], w: 108, a: "r" },
-      { lines: ["Cuota total"], w: 86, a: "r" },
-      { lines: ["Saldo", "restante"], w: 85, a: "r" }
+      { lines: ["N."], w: 22, a: "c" },
+      { lines: ["Fecha", "de pago"], w: 62, a: "c" },
+      { lines: ["Saldo", "inicial"], w: 72, a: "r" },
+      { lines: ["Capital"], w: 66, a: "r" },
+      { lines: ["Interés", fmtPct(p.interes)], w: 58, a: "r" },
+      { lines: ["Cargos adm.", "y de servicio", fmtPct(p.cargos)], w: 96, a: "r" },
+      { lines: ["Cuota total"], w: 78, a: "r" },
+      { lines: ["Saldo", "restante"], w: 69, a: "r" }
     ];
     var headH = 30;
     doc.ensure(headH + 18);
@@ -3323,10 +3328,10 @@ body.owner-mode .owner-banner{display:flex !important}
     plan.filas.forEach(function(f, idx){
       doc.ensure(17);
       if (idx % 2 === 1) doc.rect(M, doc.getY(), CW, 16, PB_ROWALT, null);
-      var vals = [String(f.n), fmt(f.saldo), fmt(f.capital), fmt(f.interes), fmt(f.cargos), fmt(f.cuota), fmt(f.restante)];
+      var vals = [String(f.n), f.venc || "—", fmt(f.saldo), fmt(f.capital), fmt(f.interes), fmt(f.cargos), fmt(f.cuota), fmt(f.restante)];
       var cx1 = M;
       cols.forEach(function(col, ci){
-        var bold = ci === 5 || ci === 6;
+        var bold = ci === 6 || ci === 7;
         var tx = col.a === "c" ? cx1 + col.w / 2 : cx1 + col.w - 6;
         doc.text(vals[ci], tx, doc.getY() + 3.5, { s: 8.5, b: bold, c: PB_INK, align: col.a === "c" ? "c" : "r" });
         cx1 += col.w;
@@ -3337,7 +3342,7 @@ body.owner-mode .owner-banner{display:flex !important}
     doc.ensure(18);
     doc.rect(M, doc.getY(), CW, 17, PB_CREAM, null);
     doc.line(M, doc.getY(), M + CW, 1.2, PB_GOLD);
-    var totVals = ["TOTAL", "", fmt(datos.m), fmt(plan.totI), fmt(plan.totC), fmt(plan.totQ), fmt(0)];
+    var totVals = ["TOTAL", "", "", fmt(datos.m), fmt(plan.totI), fmt(plan.totC), fmt(plan.totQ), fmt(0)];
     var cx2 = M;
     cols.forEach(function(col, ci){
       var tx = ci === 0 ? cx2 + 4 : cx2 + col.w - 6;
@@ -3351,7 +3356,9 @@ body.owner-mode .owner-banner{display:flex !important}
     var resSegs = [
       { t: "Resumen: ", b: 1 },
       { t: "la primera cuota se pagará " }, { t: fmt(plan.primera), b: 1 },
+      { t: plan.filas[0].venc ? " el " + plan.filas[0].venc : "" },
       { t: " y la última cuota será de " }, { t: fmt(plan.ultima), b: 1 },
+      { t: plan.filas[plan.filas.length - 1].venc ? " el " + plan.filas[plan.filas.length - 1].venc : "" },
       { t: ". En la primera cuota están aplicados el interés más los cargos administrativos y de servicio que se deben ejecutar para hacer el primer pago, haciendo un total de la primera cuota de " },
       { t: fmt(plan.primera), b: 1 }, { t: "." }
     ];
